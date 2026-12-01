@@ -184,7 +184,7 @@ flowchart LR
     end
     subgraph Work["Work profile collectors (optional, local .env)"]
         Collect["PowerShell / Python fetchers<br/>mail, tickets, docs, AI usage, Bluetooth"]
-        Cache["%APPDATA%\\Rainmeter\\SlateWork\\*.txt"]
+        Cache["SlateWork cache files<br/>in AppData, outside Git"]
         Collect --> Cache
     end
     Perf --> Skins
