@@ -1,7 +1,7 @@
 ; ================================================================
 ; Slate - configuracao do usuario
 ; Edite a vontade; depois: botao direito no skin > Refresh skin
-; (ou rode deploy.ps1 de novo)
+; (ou rode deploy.ps1 de novo). Ou use: botao direito no relogio grande > Slate settings
 ; ================================================================
 
 [Variables]
@@ -13,12 +13,14 @@ Longitude=-0.8891
 LocationName=Zaragoza
 UnitTemp=C
 
-; --- World Clock (Dual Timezone: India & Portland) ---
+; --- World Clock (two zones; TZ = UTC offset in hours, DST = 1 to add local daylight saving) ---
 WorldCity1=India
-WorldSub1=IST · UTC+5:30
+WorldSub1=IST
 WorldTZ1=5.5
+WorldDST1=0
 WorldCity2=Portland
 WorldTZ2=-8
+WorldSub2=PT
 WorldDST2=1
 
 ; --- Cores (R,G,B,A - paleta Retro-Futurista / Cyber-Sage) ---

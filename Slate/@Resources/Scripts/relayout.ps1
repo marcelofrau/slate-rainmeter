@@ -99,6 +99,21 @@ public class SlateMonitorHelper {
     return [SlateMonitorHelper]::GetMonitors()
 }
 
+# Work area of a monitor in Rainmeter units: offset from the monitor's own origin is divided by its DPI scale.
+# shortcut: verified only for 150% primary + 100% secondary; a non-primary monitor with scale != 1 is untested.
+function Get-LogicalWork($m) {
+    $s = $m.Scale
+    $x = $m.X + ($m.WorkX - $m.X) / $s
+    $y = $m.Y + ($m.WorkY - $m.Y) / $s
+    $w = $m.WorkWidth / $s
+    $h = $m.WorkHeight / $s
+    [pscustomobject]@{
+        X = [int][Math]::Round($x); Y = [int][Math]::Round($y)
+        Width = [int][Math]::Round($w); Height = [int][Math]::Round($h)
+        Right = [int][Math]::Round($x + $w)
+    }
+}
+
 $homeCards = @(
     @{c='Slate\DesktopClock';   i='DesktopClock.ini';   col='left'; dy=0;   w=760; h=240},
     @{c='Slate\Visualizer';     i='Visualizer.ini';     col='left'; dy=250; w=352; h=72},
@@ -281,7 +296,7 @@ function Invoke-MagneticSnap {
 
 function Update-ClockBadge([string]$statusText) {
     # Locked = subtle/faint; Unlocked = highlighted in Cyber-Sage Accent + open shackle!
-    $lockColor   = if ($state.locked) { '155,164,178,105' } else { '110,185,172,255' }
+    $lockColor   = if ($state.locked) { '155,164,178,105' } else { '#AccentColor#,255' }
     $shackleRightY = if ($state.locked) { '5' } else { '2' }
     $lockTip     = if ($state.locked) { 'Cards LOCKED (click to unlock & drag)' } else { 'EDIT MODE: UNLOCKED (click to lock & auto-snap 8px gaps)' }
     & $rm '!SetVariable' 'LockColor' $lockColor 'Slate\Clock'
@@ -366,15 +381,17 @@ if ($Action -eq 'Realign') {
         } catch {}
     }
 
-    # Calculate smart positions for primary monitor
+    # Rainmeter positions/sizes are in each monitor's scaled (logical) units, not physical pixels
+    # (4K @150%: ini X=2304 -> physical 3456, 256px card -> 384px). Lay everything out in logical units.
+    $pw = Get-LogicalWork $primary
     $homeStackH = 752
-    $rightMargin = [Math]::Max(48, [int][Math]::Round($primary.WorkWidth * 0.0375))
-    $col2X = $primary.WorkRight - 256 - $rightMargin
+    $rightMargin = [Math]::Max(48, [int][Math]::Round($pw.Width * 0.0375))
+    $col2X = $pw.Right - 256 - $rightMargin
     $col1X = $col2X - 8 - 256
-    $topY  = $primary.WorkY + [Math]::Max(24, [int][Math]::Floor(($primary.WorkHeight - $homeStackH) / 2))
+    $topY  = $pw.Y + [Math]::Max(24, [int][Math]::Floor(($pw.Height - $homeStackH) / 2))
 
-    $leftX = $primary.WorkX + [Math]::Max(48, [int][Math]::Round($primary.WorkWidth * 0.085))
-    $leftY = $primary.WorkY + [Math]::Max(60, [int][Math]::Round($primary.WorkHeight * 0.52))
+    $leftX = $pw.X + [Math]::Max(48, [int][Math]::Round($pw.Width * 0.085))
+    $leftY = $pw.Y + [Math]::Max(60, [int][Math]::Round($pw.Height * 0.52))
 
     $dragVal = if ($state.locked) { '0' } else { '1' }
 
@@ -396,12 +413,13 @@ if ($Action -eq 'Realign') {
     }
 
     if ($null -ne $secondary) {
+        $sw = Get-LogicalWork $secondary
         $workStackH = 792
-        $secMargin = [Math]::Max(32, [int][Math]::Round($secondary.WorkWidth * 0.05))
-        $wCol3X = $secondary.WorkRight - 256 - $secMargin
+        $secMargin = [Math]::Max(32, [int][Math]::Round($sw.Width * 0.05))
+        $wCol3X = $sw.Right - 256 - $secMargin
         $wCol2X = $wCol3X - 8 - 256
         $wCol1X = $wCol2X - 8 - 256
-        $wTopY  = $secondary.WorkY + [Math]::Max(16, [int][Math]::Floor(($secondary.WorkHeight - $workStackH) / 2))
+        $wTopY  = $sw.Y + [Math]::Max(16, [int][Math]::Floor(($sw.Height - $workStackH) / 2))
 
         foreach ($card in $workCards) {
             $tx = if ($card.col -eq 1) { $wCol1X } elseif ($card.col -eq 2) { $wCol2X } else { $wCol3X }

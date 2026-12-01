@@ -127,7 +127,7 @@ if ($Action -eq 'Apply') {
     & $rm '!Redraw' 'Slate\Clock'
 
     # Backup user-customizable Variables keys from installed Variables.inc before overwriting
-    $preserveKeys = @('Latitude', 'Longitude', 'LocationName', 'UnitTemp', 'WorldCity1', 'WorldSub1', 'WorldTZ1', 'WorldCity2', 'WorldTZ2', 'WorldDST2', 'GPUTotalMB', 'VizBands')
+    $preserveKeys = @('Latitude', 'Longitude', 'LocationName', 'UnitTemp', 'WorldCity1', 'WorldSub1', 'WorldTZ1', 'WorldCity2', 'WorldTZ2', 'WorldDST2', 'WorldDST1', 'WorldSub2', 'AccentColor', 'AccentFill', 'GPUTotalMB', 'VizBands', 'VizBarW', 'VizBarGap')
     $userVars = @{}
     if (Test-Path $varsInc) {
         foreach ($line in [System.IO.File]::ReadAllLines($varsInc)) {

@@ -26,7 +26,7 @@ end
 local function syncUI(status)
   local sec = currentSeconds()
   local pct = math.floor(((sec % 60) / 60) * 100 + 0.5)
-  SKIN:Bang('!SetOption', 'Rainmeter', 'Update', running and '50' or '1000')
+  SKIN:Bang('!SetOption', 'Rainmeter', 'Update', running and '100' or '5000')
   SKIN:Bang('!SetVariable', 'StopwatchStatus', status)
   SKIN:Bang('!SetVariable', 'StopwatchPct', tostring(pct))
   SKIN:Bang('!SetVariable', 'StopwatchIcon', running and 'Pause.png' or 'Play.png')

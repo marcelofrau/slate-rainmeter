@@ -1,9 +1,9 @@
 -- Slate Visualizer (VU Meter Spectrum Bar)
 -- Adaptive FPS + Smooth Fade-Out after 2s of silence:
---   * Active audio: Update=25 (40 FPS), fadeFactor quickly ramps to 1.0.
---   * Silence < 2s (80 ticks): bars & peaks rest at bottom baseline.
+--   * Active audio: Update=33 (30 FPS), fadeFactor quickly ramps to 1.0.
+--   * Silence < 2s (80 ticks, ~2.6s): bars & peaks rest at bottom baseline.
 --   * Silence > 2s (ticks 80..105): smooth 0.6s fade-out to alpha=0.
---   * Fully faded: switches skin Update to 250ms (4 FPS) and skips all
+--   * Fully faded: switches skin Update to 500ms (2 FPS) and skips all
 --     GDI+ redraws until audio returns -> near-zero idle CPU.
 -- Pure ASCII script for Rainmeter Lua compatibility.
 
@@ -106,7 +106,7 @@ function Update()
   if anyActive then
     if isSleeping then
       isSleeping = false
-      SKIN:Bang('!SetOption', 'Rainmeter', 'Update', '25')
+      SKIN:Bang('!SetOption', 'Rainmeter', 'Update', '33')
       -- Device watcher: poll default output every 1s while active
       SKIN:Bang('!SetOption', 'MeasureDefaultOutput', 'UpdateDivider', '40')
       SKIN:Bang('!SetOption', 'MeasureDefaultOutputName', 'UpdateDivider', '40')
@@ -115,7 +115,7 @@ function Update()
     fadeFactor = math.min(1.0, fadeFactor + 0.25)
   else
     silentTicks = silentTicks + 1
-    -- After 80 ticks (80 * 25ms = 2.0 seconds) of silence, fade out smoothly
+    -- After 80 ticks (80 * 33ms = 2.6 seconds) of silence, fade out smoothly
     if silentTicks > 80 then
       fadeFactor = math.max(0.0, fadeFactor - 0.04)
     end
@@ -165,7 +165,7 @@ function Update()
 
   if not anyActive and fadeFactor <= 0.0 and not isSleeping then
     isSleeping = true
-    SKIN:Bang('!SetOption', 'Rainmeter', 'Update', '250')
+    SKIN:Bang('!SetOption', 'Rainmeter', 'Update', '500')
     -- Device watcher: poll default output every 5s while sleeping
     SKIN:Bang('!SetOption', 'MeasureDefaultOutput', 'UpdateDivider', '20')
     SKIN:Bang('!SetOption', 'MeasureDefaultOutputName', 'UpdateDivider', '20')

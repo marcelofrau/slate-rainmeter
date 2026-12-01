@@ -20,9 +20,15 @@ function Initialize()
   SKIN:Bang('!SetVariable', 'GPUVRAMTotalBytes', string.format('%.0f', fallback))
 end
 
+-- shortcut: spawning nvidia-smi costs a process per call, so query every 3rd tick (3 s) and reuse the last usage in between.
+local tick, lastUsage = 0, 0
+
 function Update()
+  tick = tick + 1
+  if (tick - 1) % 3 ~= 0 then return lastUsage end
   local ok, name, usage, used, total = pcall(query)
   if not ok or not name then return 0 end
+  lastUsage = usage
 
   SKIN:Bang('!SetVariable', 'GPUName', name)
   SKIN:Bang('!SetVariable', 'GPUVRAMUsedBytes', string.format('%.0f', used * 1048576))

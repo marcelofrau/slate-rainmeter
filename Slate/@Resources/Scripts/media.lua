@@ -8,6 +8,7 @@
 
 local lastMode = ''
 local lastState = -1
+local standbyTick = 0
 
 function Update()
   local mTitle = SKIN:GetMeasure('MeasureMediaTitle')
@@ -36,15 +37,21 @@ function Update()
     SKIN:Bang('!UpdateMeter', 'MeterIcon')
     SKIN:Bang('!Redraw')
   else
-    if lastMode ~= 'standby' then
+    -- Standby only shows uptime (changes every 15 s): redraw on mode switch and then every 15th tick.
+    standbyTick = standbyTick + 1
+    local switched = lastMode ~= 'standby'
+    if switched then
       lastMode = 'standby'
       lastState = -1
+      standbyTick = 0
       SKIN:Bang('!HideMeterGroup', 'MediaGroup')
       SKIN:Bang('!ShowMeterGroup', 'StandbyGroup')
       SKIN:Bang('!SetOption', 'MeterIcon', 'ImageTint', '#TextSecondary#')
     end
-    SKIN:Bang('!UpdateMeterGroup', 'StandbyGroup')
-    SKIN:Bang('!UpdateMeter', 'MeterIcon')
-    SKIN:Bang('!Redraw')
+    if switched or standbyTick % 15 == 0 then
+      SKIN:Bang('!UpdateMeterGroup', 'StandbyGroup')
+      SKIN:Bang('!UpdateMeter', 'MeterIcon')
+      SKIN:Bang('!Redraw')
+    end
   end
 end
