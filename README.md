@@ -194,8 +194,8 @@ flowchart LR
     Nager --> Skins
     Cache --> Skins
     Skins["26 Slate skins"]
-    Layout["relayout.ps1<br/>layout engine"] -. positions .-> Skins
-    Settings["settings.ps1<br/>settings window"] -. variables.inc .-> Skins
+    Layout["relayout.ps1<br/>layout engine"] -.->|positions| Skins
+    Settings["settings.ps1<br/>settings window"] -.->|variables.inc| Skins
 ```
 
 ---
