@@ -108,7 +108,9 @@ public class SlateMonitorHelper {
     }
 
 $src = "$PSScriptRoot\Slate"
-$rm  = "C:\Program Files\Rainmeter\Rainmeter.exe"
+$rm  = @("$env:ProgramFiles\Rainmeter\Rainmeter.exe", "${env:ProgramFiles(x86)}\Rainmeter\Rainmeter.exe", "$env:LOCALAPPDATA\Programs\Rainmeter\Rainmeter.exe") |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $rm) { throw 'Rainmeter not found. Run Install-Slate.cmd or install it from https://www.rainmeter.net/' }
 
 # Auto-detect SkinPath from Rainmeter.ini (falls back to standard Documents\Rainmeter\Skins)
 $rmIni = "$env:APPDATA\Rainmeter\Rainmeter.ini"

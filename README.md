@@ -42,6 +42,19 @@ Areas that show private data (mail, tickets, notes, spend) are blurred in the sc
 
 ## 🚀 Install
 
+### Easiest way (no experience needed)
+
+1. On this page click the green **Code** button > **Download ZIP**.
+2. Right-click the ZIP > **Extract All...** (extract the whole thing, do not run it from inside the ZIP).
+3. Double-click **`Install-Slate.cmd`**. If Windows says *"Windows protected your PC"*, click **More info > Run anyway**.
+4. Pick your language (English / Português / Español) and press **Enter** at every question.
+
+The installer detects what is missing (Rainmeter, PowerShell 7, the two fonts), installs it for you and puts Slate on your desktop. Full illustrated guide in English, Português and Español: **[docs/INSTALL.md](docs/INSTALL.md)**.
+
+> **Do I need PowerShell 7?** Yes. The widgets run small `pwsh.exe` scripts to read weather, GPU, Bluetooth and so on. The installer installs it for you if it is missing (the old blue "Windows PowerShell" that ships with Windows is not enough).
+
+### Manual install
+
 **Requirements:** Windows 10/11, [Rainmeter 4.5+](https://www.rainmeter.net/), [PowerShell 7](https://github.com/PowerShell/PowerShell/releases) (`pwsh`) and two fonts:
 [Oxanium](https://fonts.google.com/specimen/Oxanium) and [Geist Mono](https://vercel.com/font) (install the static TTFs for all users).
 

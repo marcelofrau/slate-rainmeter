@@ -39,7 +39,7 @@ jobs:
               }
           }
 
-          Compress-Archive -Path "Slate", "deploy.ps1", "VERSION", "README.md", "LICENSE", ".env.example" -DestinationPath $zipName -Force
+          Compress-Archive -Path "Slate", "deploy.ps1", "install.ps1", "Install-Slate.cmd", "VERSION", "README.md", "LICENSE", ".env.example" -DestinationPath $zipName -Force
           "ZIP_NAME=$zipName" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Create GitHub Release
