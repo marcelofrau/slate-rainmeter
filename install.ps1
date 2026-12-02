@@ -33,9 +33,9 @@ $S = @{
         still = '{0} still not found. Try again.'
         abort = 'Cannot continue without {0}.'
         font_have = 'Fonts: already installed.'
-        font_get = 'Downloading font {0}...'
+        font_get = 'Installing font {0}...'
         font_done = 'Fonts installed (for your user only, no admin needed).'
-        font_fail = 'Could not download {0}. Check your internet and run this installer again; the widgets will look wrong until then.'
+        font_fail = 'Could not install {0}. Make sure you extracted the whole folder (Slate\@Resources\Fonts must exist) and run this installer again.'
         restarting = 'Restarting Rainmeter so it sees the new programs and fonts...'
         starting = 'Starting Rainmeter...'
         deploying = 'Copying the skins and arranging the widgets (a few seconds)...'
@@ -69,9 +69,9 @@ $S = @{
         still = '{0} ainda não foi encontrado. Tente de novo.'
         abort = 'Não dá para continuar sem {0}.'
         font_have = 'Fontes: já instaladas.'
-        font_get = 'Baixando a fonte {0}...'
+        font_get = 'Instalando a fonte {0}...'
         font_done = 'Fontes instaladas (só para o seu usuário, sem precisar de administrador).'
-        font_fail = 'Não consegui baixar {0}. Verifique sua internet e rode este instalador de novo; os widgets ficam estranhos até lá.'
+        font_fail = 'Não consegui instalar {0}. Confirme que extraiu a pasta inteira (Slate\@Resources\Fonts precisa existir) e rode este instalador de novo.'
         restarting = 'Reiniciando o Rainmeter para ele enxergar os programas e fontes novos...'
         starting = 'Iniciando o Rainmeter...'
         deploying = 'Copiando as skins e organizando os widgets (alguns segundos)...'
@@ -105,9 +105,9 @@ $S = @{
         still = '{0} sigue sin aparecer. Inténtalo de nuevo.'
         abort = 'No se puede continuar sin {0}.'
         font_have = 'Fuentes: ya instaladas.'
-        font_get = 'Descargando la fuente {0}...'
+        font_get = 'Instalando la fuente {0}...'
         font_done = 'Fuentes instaladas (solo para tu usuario, sin necesitar administrador).'
-        font_fail = 'No pude descargar {0}. Revisa tu internet y ejecuta este instalador otra vez; los widgets se verán mal hasta entonces.'
+        font_fail = 'No pude instalar {0}. Comprueba que extrajiste la carpeta completa (Slate\@Resources\Fonts debe existir) y ejecuta este instalador otra vez.'
         restarting = 'Reiniciando Rainmeter para que vea los programas y fuentes nuevos...'
         starting = 'Iniciando Rainmeter...'
         deploying = 'Copiando las skins y ordenando los widgets (unos segundos)...'
@@ -222,12 +222,12 @@ try {
 
     # --- 3. Fonts (static TTFs: the skins ask for "Oxanium Medium", "Geist Mono Medium", ...) ---
     Step 3 (T 'st_font')
-    $oxa = 'https://raw.githubusercontent.com/sevmeyer/oxanium/HEAD/fonts/ttf/'
+    $fontSrc = Join-Path $root 'Slate\@Resources\Fonts'   # bundled with Slate (SIL OFL), no download needed
     $fonts = @(
-        @{ n = 'Oxanium';           f = 'Oxanium-Regular.ttf';  u = $oxa + 'Oxanium-Regular.ttf' },
-        @{ n = 'Oxanium Medium';    f = 'Oxanium-Medium.ttf';   u = $oxa + 'Oxanium-Medium.ttf' },
-        @{ n = 'Oxanium SemiBold';  f = 'Oxanium-SemiBold.ttf'; u = $oxa + 'Oxanium-SemiBold.ttf' },
-        @{ n = 'Geist Mono Medium'; f = 'GeistMono-Medium.ttf'; u = 'https://raw.githubusercontent.com/vercel/geist-font/HEAD/packages/next/dist/fonts/geist-mono/GeistMono-Medium.ttf' }
+        @{ n = 'Oxanium';           f = 'Oxanium-Regular.ttf' },
+        @{ n = 'Oxanium Medium';    f = 'Oxanium-Medium.ttf' },
+        @{ n = 'Oxanium SemiBold';  f = 'Oxanium-SemiBold.ttf' },
+        @{ n = 'Geist Mono Medium'; f = 'GeistMono-Medium.ttf' }
     )
     Add-Type -AssemblyName System.Drawing
     $families = @((New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name })
@@ -250,7 +250,7 @@ try {
             Say (T 'font_get' $f.n)
             $dest = Join-Path $userFonts $f.f
             try {
-                Invoke-WebRequest $f.u -OutFile $dest -UseBasicParsing
+                Copy-Item (Join-Path $fontSrc $f.f) $dest -Force
                 New-ItemProperty -Path $regKey -Name "$($f.n) (TrueType)" -Value $dest -PropertyType String -Force | Out-Null
                 [Slate.Gdi]::AddFontResource($dest) | Out-Null
                 $any = $true

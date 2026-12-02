@@ -42,7 +42,17 @@ Areas that show private data (mail, tickets, notes, spend) are blurred in the sc
 
 ## 🚀 Install
 
-### Easiest way (no experience needed)
+### One line
+
+Open **PowerShell** (Start menu > type `powershell` > Enter), paste this and press Enter:
+
+```powershell
+irm https://raw.githubusercontent.com/marcelofrau/slate-rainmeter/main/get.ps1 | iex
+```
+
+It downloads Slate and starts the guided installer (language choice, then it installs Rainmeter, PowerShell 7 and the fonts if missing). [Read `get.ps1`](get.ps1) first if you want to know what it runs.
+
+### Easiest way without a terminal
 
 1. On this page click the green **Code** button > **Download ZIP**.
 2. Right-click the ZIP > **Extract All...** (extract the whole thing, do not run it from inside the ZIP).
@@ -56,7 +66,7 @@ The installer detects what is missing (Rainmeter, PowerShell 7, the two fonts), 
 ### Manual install
 
 **Requirements:** Windows 10/11, [Rainmeter 4.5+](https://www.rainmeter.net/), [PowerShell 7](https://github.com/PowerShell/PowerShell/releases) (`pwsh`) and two fonts:
-[Oxanium](https://fonts.google.com/specimen/Oxanium) and [Geist Mono](https://vercel.com/font) (install the static TTFs for all users).
+[Oxanium](https://fonts.google.com/specimen/Oxanium) and [Geist Mono](https://vercel.com/font). The static TTFs are bundled in `Slate\@Resources\Fonts` (SIL OFL): right-click them > *Install*, or let `Install-Slate.cmd` do it.
 
 ```powershell
 git clone https://github.com/marcelofrau/slate-rainmeter.git

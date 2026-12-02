@@ -8,6 +8,16 @@
 
 You need nothing installed beforehand. The installer checks your PC, installs what is missing and sets everything up. About 2 minutes.
 
+### One line (fastest)
+
+Open **PowerShell** (Start menu > type `powershell` > Enter), paste this and press Enter:
+
+```powershell
+irm https://raw.githubusercontent.com/marcelofrau/slate-rainmeter/main/get.ps1 | iex
+```
+
+It downloads Slate and runs the same guided installer as below. [Read the script](../get.ps1) first if you want to know what it does.
+
 ### Step by step
 
 1. **Download.** Open <https://github.com/marcelofrau/slate-rainmeter>, click the green **Code** button, then **Download ZIP**.
@@ -41,6 +51,16 @@ Updating: Slate shows a small pill on the clock card when a new version exists; 
 
 Você não precisa instalar nada antes. O instalador verifica seu PC, instala o que faltar e configura tudo. Leva uns 2 minutos.
 
+### Uma linha (mais rápido)
+
+Abra o **PowerShell** (menu Iniciar > digite `powershell` > Enter), cole isto e aperte Enter:
+
+```powershell
+irm https://raw.githubusercontent.com/marcelofrau/slate-rainmeter/main/get.ps1 | iex
+```
+
+Ele baixa o Slate e roda o mesmo instalador guiado abaixo. [Leia o script](../get.ps1) antes se quiser saber o que ele faz.
+
 ### Passo a passo
 
 1. **Baixe.** Abra <https://github.com/marcelofrau/slate-rainmeter>, clique no botão verde **Code** e depois em **Download ZIP**.
@@ -73,6 +93,16 @@ Para atualizar: o Slate mostra uma pílula no cartão do relógio quando há ver
 ## Español
 
 No necesitas instalar nada antes. El instalador revisa tu PC, instala lo que falte y lo configura todo. Tarda unos 2 minutos.
+
+### Una línea (más rápido)
+
+Abre **PowerShell** (menú Inicio > escribe `powershell` > Enter), pega esto y pulsa Enter:
+
+```powershell
+irm https://raw.githubusercontent.com/marcelofrau/slate-rainmeter/main/get.ps1 | iex
+```
+
+Descarga Slate y ejecuta el mismo instalador guiado de abajo. [Lee el script](../get.ps1) antes si quieres saber qué hace.
 
 ### Paso a paso
 
