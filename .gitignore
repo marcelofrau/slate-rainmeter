@@ -19,3 +19,6 @@ Thumbs.db
 !.env.example
 Slate/@Resources/work.local.inc
 
+
+# Build output
+dist/

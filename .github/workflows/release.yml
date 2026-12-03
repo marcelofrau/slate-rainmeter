@@ -42,8 +42,13 @@ jobs:
           Compress-Archive -Path "Slate", "deploy.ps1", "install.ps1", "Install-Slate.cmd", "VERSION", "README.md", "LICENSE", ".env.example" -DestinationPath $zipName -Force
           "ZIP_NAME=$zipName" | Out-File -FilePath $env:GITHUB_ENV -Append
 
+          # Rainmeter skin package (double-click install), built from the version synced above
+          ./package.ps1
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ env.ZIP_NAME }}
+          files: |
+            ${{ env.ZIP_NAME }}
+            dist/Slate-*.rmskin
           generate_release_notes: true
