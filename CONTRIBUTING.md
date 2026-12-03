@@ -18,6 +18,7 @@ Slate/                      the Rainmeter suite (copied to your SkinPath by depl
   <Skin>/<Skin>.ini         one folder per skin; Work/<Card>/ for Work cards
 deploy.ps1                  copy, convert encoding, activate, align
 release.ps1                 bump version, tag, push
+package.ps1                 build the .rmskin package into dist/
 docs/                       documentation and screenshots
 ```
 
@@ -51,6 +52,6 @@ There is no automated suite. Before opening a PR, at least:
 pwsh -NoProfile -File .\release.ps1 -Bump patch -Push   # or minor / major, or -Version X.Y.Z
 ```
 
-This syncs the version into `VERSION`, `variables.inc` and every skin, commits, tags `vX.Y.Z` and pushes. The GitHub Actions workflow then builds `Slate-vX.Y.Z.zip` and publishes the release. The in-app updater downloads that zip.
+This syncs the version into `VERSION`, `variables.inc` and every skin, commits, tags `vX.Y.Z` and pushes. The GitHub Actions workflow then builds `Slate-vX.Y.Z.zip` and `Slate-vX.Y.Z.rmskin` (`package.ps1`) and publishes the release. The in-app updater downloads that zip.
 
 Add a line to [CHANGELOG.md](CHANGELOG.md) with every user-visible change.

@@ -28,7 +28,7 @@ Areas that show private data (mail, tickets, notes, spend) are blurred in the sc
 | | |
 | :--- | :--- |
 | **26 modular skins** | 15 `Home` skins (clock, quotes, spectrum visualizer, weather, sun & moon, calendar, CPU, RAM, GPU, disk, network, media, volume) plus 11 optional `Work` cards. |
-| **No external daemons** | CPU, RAM, disk and network come from native Windows counters through Rainmeter. The NVIDIA GPU is read with the driver's own `nvidia-smi`. No HWiNFO or AIDA64. |
+| **No external daemons** | CPU, RAM, disk and network come from native Windows counters through Rainmeter. The GPU is read with the NVIDIA driver's own `nvidia-smi`, or with the Windows GPU counters on AMD and Intel. No HWiNFO or AIDA64. |
 | **Settings window** | Right-click the big clock → **Slate settings…** to set your location (with city search), two world clocks and the accent color. See [Settings](#-settings). |
 | **Accent color** | 14 ready-made swatches or any `#RRGGBB` / `R,G,B` value. Every card, graph, icon and the visualizer follow it. |
 | **Multi-monitor layout engine** | Detects monitor changes on its own, scales correctly on mixed-DPI setups (for example 4K at 150% plus a 1080p/1200p laptop panel), and can be realigned, saved, reset or locked from a menu. |
@@ -62,6 +62,12 @@ It downloads Slate and starts the guided installer (language choice, then it ins
 The installer detects what is missing (Rainmeter, PowerShell 7, the two fonts), installs it for you and puts Slate on your desktop. Full illustrated guide in English, Português and Español: **[docs/INSTALL.md](docs/INSTALL.md)**.
 
 > **Do I need PowerShell 7?** Yes. The widgets run small `pwsh.exe` scripts to read weather, GPU, Bluetooth and so on. The installer installs it for you if it is missing (the old blue "Windows PowerShell" that ships with Windows is not enough).
+
+### Already use Rainmeter? Install the package (`.rmskin`)
+
+Download `Slate-vX.Y.Z.rmskin` from the [latest release](https://github.com/marcelofrau/slate-rainmeter/releases/latest) and double-click it. Rainmeter's installer copies the skins and opens the big clock. Right-click it > **Realign widgets** to bring up and place all the other cards.
+
+A `.rmskin` cannot install programs, so you still need [PowerShell 7](https://github.com/PowerShell/PowerShell/releases) and the two fonts (right-click the `.ttf` files in `Documents\Rainmeter\Skins\Slate\@Resources\Fonts` > *Install*). `Install-Slate.cmd` does both for you.
 
 ### Manual install
 
@@ -130,7 +136,7 @@ Press **Apply**: only the skins affected by what changed are refreshed (an accen
 | **Calendar** | `256×264` | Monthly calendar with arrow and scroll-wheel navigation and public-holiday markers with tooltips. |
 | **CPU** | `256×128` | Model, utilization, clock speed and a scrolling graph. |
 | **RAM** | `256×64` | Used / total and a progress bar. |
-| **GPU** | `256×128` | NVIDIA model, utilization, VRAM and a scrolling graph. |
+| **GPU** | `256×128` | GPU model (NVIDIA, AMD or Intel), utilization, VRAM and a scrolling graph. |
 | **Disk** | `256×128` | Used / total space, read/write throughput and an activity graph. |
 | **Network** | `256×128` | Active adapter, connectivity, live up/down rate and two history graphs. |
 | **Media** | `256×64` | Now Playing controls (previous / play-pause / next, progress). Shows system uptime when idle. |
@@ -199,7 +205,7 @@ flowchart LR
     subgraph Native["Windows / Rainmeter plugins"]
         Perf["UsageMonitor · SysInfo · Power<br/>CPU, RAM, disk, network, battery"]
         Audio["AudioLevel · Win7Audio · NowPlaying<br/>visualizer, volume, media"]
-        GPU["nvidia-smi<br/>GPU load and VRAM"]
+        GPU["nvidia-smi or GPU counters<br/>GPU load and VRAM"]
     end
     subgraph Public["Keyless public APIs"]
         Meteo["Open-Meteo<br/>weather, sun, geocoding"]

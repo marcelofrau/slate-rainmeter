@@ -32,6 +32,12 @@ It downloads Slate and runs the same guided installer as below. [Read the script
    - When Windows asks for permission, click **Yes**.
 6. **Done.** Slate appears on your desktop. Right-click the **big clock** > **Slate settings...** to set your city, world clocks and accent color.
 
+### Already use Rainmeter? Install the `.rmskin`
+
+1. Download **`Slate-vX.Y.Z.rmskin`** from the [latest release](https://github.com/marcelofrau/slate-rainmeter/releases/latest) and double-click it. Rainmeter's installer opens: click **Install**.
+2. The big clock appears. Right-click it > **Realign widgets** to bring up and place every other card.
+3. A `.rmskin` cannot install programs. You still need [PowerShell 7](https://github.com/PowerShell/PowerShell/releases) and the fonts: right-click the `.ttf` files in `Documents\Rainmeter\Skins\Slate\@Resources\Fonts` > **Install**. Or run `Install-Slate.cmd` from the ZIP, which does both.
+
 ### If something goes wrong
 
 | Problem | Fix |
@@ -75,6 +81,12 @@ Ele baixa o Slate e roda o mesmo instalador guiado abaixo. [Leia o script](../ge
    - Quando o Windows pedir permissão, clique em **Sim**.
 6. **Pronto.** O Slate aparece na área de trabalho. Clique com o botão direito no **relógio grande** > **Slate settings...** para definir cidade, relógios mundiais e cor de destaque.
 
+### Já usa o Rainmeter? Instale o `.rmskin`
+
+1. Baixe o **`Slate-vX.Y.Z.rmskin`** da [última release](https://github.com/marcelofrau/slate-rainmeter/releases/latest) e dê duplo clique. O instalador do Rainmeter abre: clique em **Install**.
+2. O relógio grande aparece. Clique com o botão direito nele > **Realign widgets** para abrir e posicionar todos os outros cards.
+3. Um `.rmskin` não instala programas. Você ainda precisa do [PowerShell 7](https://github.com/PowerShell/PowerShell/releases) e das fontes: clique com o botão direito nos `.ttf` de `Documents\Rainmeter\Skins\Slate\@Resources\Fonts` > **Instalar**. Ou rode o `Install-Slate.cmd` do ZIP, que faz os dois.
+
 ### Se algo der errado
 
 | Problema | Solução |
@@ -117,6 +129,12 @@ Descarga Slate y ejecuta el mismo instalador guiado de abajo. [Lee el script](..
    - **Fuentes** Oxanium y Geist Mono: se instalan solo para tu usuario, sin necesitar administrador.
    - Cuando Windows pida permiso, pulsa **Sí**.
 6. **Listo.** Slate aparece en tu escritorio. Clic derecho en el **reloj grande** > **Slate settings...** para elegir tu ciudad, relojes mundiales y color de acento.
+
+### ¿Ya usas Rainmeter? Instala el `.rmskin`
+
+1. Descarga **`Slate-vX.Y.Z.rmskin`** de la [última release](https://github.com/marcelofrau/slate-rainmeter/releases/latest) y haz doble clic. Se abre el instalador de Rainmeter: pulsa **Install**.
+2. Aparece el reloj grande. Clic derecho en él > **Realign widgets** para abrir y colocar todas las demás tarjetas.
+3. Un `.rmskin` no instala programas. Aún necesitas [PowerShell 7](https://github.com/PowerShell/PowerShell/releases) y las fuentes: clic derecho en los `.ttf` de `Documents\Rainmeter\Skins\Slate\@Resources\Fonts` > **Instalar**. O ejecuta `Install-Slate.cmd` del ZIP, que hace ambas cosas.
 
 ### Si algo sale mal
 

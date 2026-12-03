@@ -43,9 +43,11 @@ Rainmeter 4.5 needs `.ini` and `.inc` files in UTF-16 for non-ASCII text. `deplo
 
 Install [Oxanium](https://fonts.google.com/specimen/Oxanium) and [Geist Mono](https://vercel.com/font) as static TTFs **for all users** (Windows Fonts folder), then refresh. Or change `FontMain` and friends in `variables.inc`.
 
-## GPU card shows `NVIDIA GPU` and 0%
+## GPU card shows 0% or the wrong GPU
 
-The card uses `C:\Windows\System32\nvidia-smi.exe`, which comes with the NVIDIA driver. AMD and Intel GPUs are not supported yet. Run `nvidia-smi` in a terminal to confirm it works.
+- **NVIDIA:** the card uses `C:\Windows\System32\nvidia-smi.exe`, which comes with the driver. Run `nvidia-smi` in a terminal to confirm it works.
+- **AMD and Intel:** the card reads the Windows GPU counters (the same ones Task Manager uses). Check that the *GPU* tab shows activity in Task Manager. Needs Windows 10 1709+ and a WDDM 2.0+ driver.
+- **Laptop with two GPUs:** the card shows the one with the most dedicated VRAM (the discrete card). If the GPU name or VRAM size is wrong, set `GPUTotalMB` in `variables.inc`.
 
 ## Weather or sun/moon are empty
 

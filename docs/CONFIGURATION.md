@@ -49,7 +49,7 @@ Colors are `R,G,B` (`R,G,B,A` for fills).
 
 | Variable | Default | Notes |
 | :--- | :--- | :--- |
-| `GPUTotalMB` | `12282` | Fallback VRAM size until `nvidia-smi` answers. |
+| `GPUTotalMB` | `12282` | Fallback VRAM size, used when Windows does not report the card's VRAM. |
 | `VizBands`, `VizBarW`, `VizBarGap` | `32`, `8`, `3` | Easiest to set from the visualizer's right-click presets. |
 | `VizHeight` | `72` | Maximum bar height in pixels. |
 | `VizPeakHold` | `1` | `0` hides the peak markers. |
