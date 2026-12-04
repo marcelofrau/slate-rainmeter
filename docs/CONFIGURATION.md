@@ -18,16 +18,41 @@ Edit it in any text editor, then right-click a skin → **Refresh skin** (or run
 | :--- | :--- | :--- |
 | `Latitude`, `Longitude` | `41.6488`, `-0.8891` | Used by Weather, WeatherDetails and SunMoon. Decimal degrees with a dot. |
 | `LocationName` | `Zaragoza` | Only the label shown on the Weather card. |
-| `UnitTemp` | `C` | Label only. Open-Meteo is always queried in °C. |
+| `UnitTemp` | `auto` | `C`, `F` or `auto`. Open-Meteo returns the values already in that unit. |
+| `UnitWind` | `auto` | `kmh`, `mph`, `ms` (m/s), `kn` (knots) or `auto`. |
+
+`auto` (or any value not in the list) follows the *Measurement system* of your Windows region (**Settings → Time & language → Language & region → Regional format**; registry `HKCU\Control Panel\International\iMeasure`). U.S. gives °F and mph, metric gives °C and km/h. The resolution lives in `@Resources/units.inc`.
 
 ### World clocks
 
 | Variable | Notes |
 | :--- | :--- |
+| `WorldClocks` | `2` shows two cities side by side, `1` shows one city with a globe. |
 | `WorldCity1`, `WorldCity2` | Name shown on the card. |
 | `WorldSub1`, `WorldSub2` | Short label in the corner (`IST`, `PT`, `UTC+9`…). |
 | `WorldTZ1`, `WorldTZ2` | UTC offset in hours, standard time (`5.5`, `-8`). Use a dot as the decimal separator. |
 | `WorldDST1`, `WorldDST2` | `1` adds daylight saving. Rainmeter applies it with **your machine's** DST rules, so a zone whose DST dates differ from yours can be one hour off for a few weeks a year. |
+
+### Cards
+
+Easiest from **Slate settings… → Cards**. Card ids are folder names under `Slate` (list in `@Resources/Scripts/cards.psd1`).
+
+| Variable | Default | Notes |
+| :--- | :--- | :--- |
+| `CardsOn` | empty | Cards that are off by default and you turned on, comma-separated (`Work\Notes,Work\Battery`). |
+| `CardsOff` | empty | Default cards you turned off (`Media,Visualizer`). `Clock` cannot be turned off: it hosts the updater and the layout watcher. |
+| `Disk1` … `Disk4` | `C:`, empty… | One Disk card per drive (`D:`, `E:`…). Empty = that card is off. Each card shows the space and the I/O of its own drive. |
+
+### Extra cards
+
+Easiest from **Slate settings… → Extras**.
+
+| Variable | Default | Notes |
+| :--- | :--- | :--- |
+| `PingHost` | `1.1.1.1` | Host or IP the Ping card measures. |
+| `AqiScale` | `auto` | `us`, `eu` or `auto` (U.S. region gives the US AQI, otherwise the European one). |
+| `CountdownDate1..3`, `CountdownName1..3` | empty | Date as `yyyy-MM-dd` and its label. Past dates are hidden. |
+| `ShortcutName1..6`, `ShortcutPath1..6` | Explorer, Terminal, Settings | Launcher tiles: a program, folder, file or URL (`ms-settings:` works). Empty = hidden. |
 
 ### Colors
 
@@ -65,8 +90,9 @@ Colors are `R,G,B` (`R,G,B,A` for fills).
 | `%APPDATA%\Rainmeter\SlateWork\layout-state.json` | Lock state and the last monitor arrangement. | no |
 | `%APPDATA%\Rainmeter\SlateWork\saved-layout.json` | Card positions you saved, per monitor arrangement. | no |
 | `%APPDATA%\Rainmeter\SlateWork\update-state.json` | Last update check. | no |
+| `%APPDATA%\Rainmeter\SlateWork\update.log` | Why an update check or install failed. | no |
 | `%APPDATA%\Rainmeter\Rainmeter.ini` | Which skins are active and where they are. Rainmeter owns this file. | no |
 
 ## What survives an update
 
-The in-app updater replaces the skin files, then restores these keys from your old `variables.inc`: `Latitude`, `Longitude`, `LocationName`, `UnitTemp`, `WorldCity1/2`, `WorldSub1/2`, `WorldTZ1/2`, `WorldDST1/2`, `AccentColor`, `AccentFill`, `GPUTotalMB`, `VizBands`, `VizBarW`, `VizBarGap`. Other edits to `variables.inc` (colors, fonts, other visualizer values) are overwritten, so keep a copy if you changed them. Running `deploy.ps1` from the repo overwrites the file completely.
+The in-app updater replaces the skin files, then restores these keys from your old `variables.inc`: `Latitude`, `Longitude`, `LocationName`, `UnitTemp`, `UnitWind`, `WorldClocks`, `CardsOn`, `CardsOff`, `Disk1`..`Disk4`, the extra-card keys above, `WorldCity1/2`, `WorldSub1/2`, `WorldTZ1/2`, `WorldDST1/2`, `AccentColor`, `AccentFill`, `GPUTotalMB`, `VizBands`, `VizBarW`, `VizBarGap`. Other edits to `variables.inc` (colors, fonts, other visualizer values) are overwritten, so keep a copy if you changed them. Running `deploy.ps1` from the repo overwrites the file, except the card choices (`CardsOn`, `CardsOff`, `Disk1`..`Disk4`), which it keeps like the window positions. `deploy.ps1 -ProfileName Work` also turns all Work cards on.

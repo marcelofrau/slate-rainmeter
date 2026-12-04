@@ -29,7 +29,7 @@ Areas that show private data (mail, tickets, notes, spend) are blurred in the sc
 | :--- | :--- |
 | **26 modular skins** | 15 `Home` skins (clock, quotes, spectrum visualizer, weather, sun & moon, calendar, CPU, RAM, GPU, disk, network, media, volume) plus 11 optional `Work` cards. |
 | **No external daemons** | CPU, RAM, disk and network come from native Windows counters through Rainmeter. The GPU is read with the NVIDIA driver's own `nvidia-smi`, or with the Windows GPU counters on AMD and Intel. No HWiNFO or AIDA64. |
-| **Settings window** | Right-click the big clock → **Slate settings…** to set your location (with city search), two world clocks and the accent color. See [Settings](#-settings). |
+| **Settings window** | Right-click the big clock → **Slate settings…** to set your location (with city search), two world clocks, the accent color and the units (metric, imperial or automatic from your Windows region). See [Settings](#-settings). |
 | **Accent color** | 14 ready-made swatches or any `#RRGGBB` / `R,G,B` value. Every card, graph, icon and the visualizer follow it. |
 | **Multi-monitor layout engine** | Detects monitor changes on its own, scales correctly on mixed-DPI setups (for example 4K at 150% plus a 1080p/1200p laptop panel), and can be realigned, saved, reset or locked from a menu. |
 | **Built for a small footprint** | Display-change detection, GPU polling, media redraws and fetchers are all throttled. See [Performance](#-performance). |
@@ -107,11 +107,16 @@ Right-click the **big clock** (or the small clock card) and choose **Slate setti
 
 <p align="center"><img src="docs/images/settings.png" alt="Slate settings window" width="440"></p>
 
+Every card's right-click menu has **Slate settings…** and **Lock / unlock layout**. The window has five pages: **General** (location, units, accent color), **Clocks** (world clocks), **Cards** (which cards are on, disk drives), **Layout** (lock / unlock, realign, save, reset) and **About** (version, updates).
+
 | Section | What you can set |
 | :--- | :--- |
 | **Location** | Type a city and press **Find**. Slate looks it up (Open-Meteo geocoding), lets you pick when several places match, and fills in the name, latitude and longitude used by the weather, details and sun/moon cards. |
-| **World clocks** | Two clocks, each with a city, a short label, a UTC offset (`5.5`, `-8` or `+5:30`) and an optional daylight-saving flag. **Find zone** fills them in from a city name. |
+| **Cards** | Tick the cards you want; a card that is off is deactivated and costs nothing. Work cards are off by default. Up to four **Disk** cards, one drive each. |
+| **Layout** | **Unlock to drag** gives the cards an accent border; **Lock and save positions** snaps and saves them. Realign, Save positions and Reset to default are here too. |
+| **World clocks** | One city with a globe, or two side by side, each with a city, a short label, a UTC offset (`5.5`, `-8` or `+5:30`) and an optional daylight-saving flag. **Find zone** fills them in from a city name. |
 | **Accent color** | Click a swatch, or type any `#RRGGBB`, `#RGB` or `R,G,B`. The preview square shows the result before you apply it. |
+| **Units** | Temperature (°C / °F) and wind speed (km/h, mph, m/s, knots). **Auto** (the default) follows the *Measurement system* of your Windows region: U.S. gives °F and mph, metric gives °C and km/h. |
 
 Press **Apply**: only the skins affected by what changed are refreshed (an accent change refreshes the whole suite). Values are stored in `Slate/@Resources/variables.inc` and survive in-app updates. The window exists only while it is open, so it costs nothing the rest of the time. Details and all variables: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
@@ -129,7 +134,7 @@ Press **Apply**: only the skins affected by what changed are refreshed (an accen
 | **DesktopClock** | `760×240` | Large frameless clock, date bar and rotating sci-fi quotes with a terminal typewriter effect. Right-click for layout actions and settings. |
 | **Visualizer** | dynamic | Draggable spectrum bar with peak hold. Right-click for column presets (`16 / 24 / 32 / 48 / 64`). Sleeps when nothing is playing. |
 | **Clock** | `256×128` | 24 h time, UTC offset badge and date. Also hosts the lock / realign button and the update pill. |
-| **WorldClock** | `256×64` | Two configurable time zones. |
+| **WorldClock** | `256×64` | One city with a globe, or two side by side. |
 | **Weather** | `256×128` | Condition icon, temperature, feels-like and the day's min/max range. |
 | **WeatherDetails** | `256×64` | Wind (with direction), humidity and UV index. |
 | **SunMoon** | `256×64` | Moon phase icon and name, illumination, sunrise/sunset and the sun's position on its arc. |
@@ -137,10 +142,26 @@ Press **Apply**: only the skins affected by what changed are refreshed (an accen
 | **CPU** | `256×128` | Model, utilization, clock speed and a scrolling graph. |
 | **RAM** | `256×64` | Used / total and a progress bar. |
 | **GPU** | `256×128` | GPU model (NVIDIA, AMD or Intel), utilization, VRAM and a scrolling graph. |
-| **Disk** | `256×128` | Used / total space, read/write throughput and an activity graph. |
+| **Disk** | `256×128` | Used / total space, read/write throughput and an activity graph for one drive. Up to four Disk cards (settings → Cards). |
 | **Network** | `256×128` | Active adapter, connectivity, live up/down rate and two history graphs. |
 | **Media** | `256×64` | Now Playing controls (previous / play-pause / next, progress). Shows system uptime when idle. |
 | **Volume** | `256×64` | Master volume slider; scroll to change, click the icon to mute. |
+
+</details>
+
+<details>
+<summary><b>Extra cards · off by default, turn them on in settings → Cards</b></summary>
+
+| Skin | Size | What it shows | Cost |
+| :--- | :---: | :--- | :--- |
+| **Forecast** | `256×128` | Five days: weekday, icon, max / min (in your units). | Open-Meteo, once an hour |
+| **AirQuality** | `256×64` | AQI (US or European scale), PM2.5 and pollen. | Open-Meteo, once an hour |
+| **System** | `256×64` | Computer name, Windows version and uptime. | once a minute |
+| **Ping** | `256×64` | Latency to a host (`PingHost`) with a small history graph. | one ping every 30 s |
+| **PublicIP** | `256×64` | Public IP, city and ISP (ipinfo.io). Click the IP to copy it. | once an hour |
+| **RecycleBin** | `256×64` | Items and size; open or empty the bin. | every 30 s |
+| **Countdown** | `256×128` | Days left to up to three dates (settings → Extras). | once a minute |
+| **Launcher** | `256×64` | Up to six shortcuts to programs, folders or URLs (settings → Extras). | none |
 
 </details>
 

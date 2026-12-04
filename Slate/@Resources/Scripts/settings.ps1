@@ -1,11 +1,22 @@
-# Slate settings - location, world clocks, accent color.
+# Slate settings - location, units, world clocks, accent color, cards and layout.
 # Opened from the clock context menu ("Slate settings"). Runs only while the window is open, so it costs
 # nothing the rest of the time. Writes @Resources\variables.inc (kept across updates by updater.ps1) and
 # refreshes only the skins that use the changed values.
-param([switch]$NoUI)
+param([switch]$NoUI, [switch]$Detached)
+
+# RunCommand kills the process it started when its skin refreshes (accent change, locking the layout), which
+# closed this window. Start a copy it does not own and let the RunCommand child exit at once.
+if (-not $NoUI -and -not $Detached) {
+    # CreateNoWindow: no console flash. Not Start-Process -WindowStyle Hidden, which would hide the form as well.
+    $psi = [Diagnostics.ProcessStartInfo]::new('pwsh.exe', "-NoProfile -STA -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Detached")
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+    [Diagnostics.Process]::Start($psi) | Out-Null
+    exit 0
+}
 
 $ErrorActionPreference = 'Stop'
-$rm = 'C:\Program Files\Rainmeter\Rainmeter.exe'
+$rm = (Get-Process Rainmeter -ErrorAction SilentlyContinue | Select-Object -First 1).Path
+if (-not $rm) { $rm = Join-Path $env:ProgramFiles 'Rainmeter\Rainmeter.exe' }
 $varsInc = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\variables.inc'))
 $inv = [cultureinfo]::InvariantCulture
 
@@ -111,6 +122,7 @@ $gdi = [Drawing.Graphics]::FromHwnd([IntPtr]::Zero); $dpiScale = $gdi.DpiX / 96;
 function Scale([int]$v) { [int][Math]::Round($v * $dpiScale) }
 
 $bg = [Drawing.Color]::FromArgb(26, 28, 34)
+$navBg = [Drawing.Color]::FromArgb(20, 22, 27)
 $fieldBg = [Drawing.Color]::FromArgb(42, 45, 54)
 $fg = [Drawing.Color]::FromArgb(230, 234, 242)
 $dim = [Drawing.Color]::FromArgb(155, 164, 178)
@@ -119,10 +131,12 @@ $cur = Read-Vars
 $accRgb = ConvertTo-Rgb $cur['AccentColor']
 if (-not $accRgb) { $accRgb = @(110, 185, 172) }
 $accAlpha = if ($cur['AccentFill'] -match ',(\d+)$') { $Matches[1] } else { '42' }
+$accColor = [Drawing.Color]::FromArgb($accRgb[0], $accRgb[1], $accRgb[2])
+$scripts = $PSScriptRoot
 
 $form = New-Object Windows.Forms.Form
 $form.Text = 'Slate settings'
-$form.ClientSize = New-Object Drawing.Size((Scale 500), (Scale 430))
+$form.ClientSize = New-Object Drawing.Size((Scale 640), (Scale 500))
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -130,6 +144,8 @@ $form.BackColor = $bg
 $form.ForeColor = $fg
 $form.Font = New-Object Drawing.Font('Segoe UI', 9)
 
+# Controls go to the current page ($script:page); coordinates are relative to it.
+$script:page = $form
 function New-Ctl([string]$type, [int]$x, [int]$y, [int]$w, [int]$h, [string]$text) {
     $c = New-Object "Windows.Forms.$type"
     $c.SetBounds((Scale $x), (Scale $y), (Scale $w), (Scale $h))
@@ -137,7 +153,19 @@ function New-Ctl([string]$type, [int]$x, [int]$y, [int]$w, [int]$h, [string]$tex
     if ($type -eq 'TextBox') { $c.BackColor = $fieldBg; $c.ForeColor = $fg; $c.BorderStyle = 'FixedSingle' }
     if ($type -eq 'Button') { $c.FlatStyle = 'Flat'; $c.BackColor = $fieldBg; $c.FlatAppearance.BorderColor = $dim }
     if ($type -eq 'Label') { $c.ForeColor = $fg; $c.TextAlign = 'MiddleLeft' }
-    $form.Controls.Add($c)
+    if ($type -eq 'ComboBox') {
+        # Owner-drawn: a DropDownList ignores BackColor under visual styles and shows a white box
+        $c.DropDownStyle = 'DropDownList'; $c.FlatStyle = 'Flat'; $c.BackColor = $fieldBg; $c.ForeColor = $fg; $c.DrawMode = 'OwnerDrawFixed'
+        $c.Add_DrawItem({
+            param($s, $e)
+            if ($e.Index -lt 0) { return }
+            $sel = ($e.State -band [Windows.Forms.DrawItemState]::Selected) -and -not ($e.State -band [Windows.Forms.DrawItemState]::ComboBoxEdit)
+            $br = New-Object Drawing.SolidBrush $(if ($sel) { $dim } else { $fieldBg })
+            $e.Graphics.FillRectangle($br, $e.Bounds); $br.Dispose()
+            [Windows.Forms.TextRenderer]::DrawText($e.Graphics, [string]$s.Items[$e.Index], $e.Font, $e.Bounds, $(if ($sel) { $bg } else { $fg }), [Windows.Forms.TextFormatFlags]'VerticalCenter, Left, EndEllipsis')
+        })
+    }
+    $script:page.Controls.Add($c)
     $c
 }
 
@@ -147,7 +175,44 @@ function New-Header([string]$text, [int]$y) {
     $l.Font = New-Object Drawing.Font('Segoe UI Semibold', 9)
 }
 
-# Location
+# Runs a Slate script without blocking the window (layout, updater)
+function Start-SlateScript([string]$file, [string]$argLine) {
+    Start-Process pwsh.exe -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $scripts $file)`" $argLine"
+}
+
+# ---------- navigation: one panel per page ----------
+
+$nav = New-Ctl Panel 0 0 130 500 ''
+$nav.BackColor = $navBg
+$pages = [ordered]@{}
+$navButtons = @{}
+function Show-Page([string]$name) {
+    foreach ($k in $pages.Keys) { $pages[$k].Visible = ($k -eq $name) }
+    foreach ($k in $navButtons.Keys) {
+        $navButtons[$k].BackColor = if ($k -eq $name) { $fieldBg } else { $navBg }
+        $navButtons[$k].ForeColor = if ($k -eq $name) { $accColor } else { $fg }
+    }
+    if ($name -eq 'Layout') { Update-LayoutPage $(if ([DateTime]::Now -gt $script:lockPendingUntil) { Get-Locked } else { $script:locked }) }
+}
+$tip = New-Object Windows.Forms.ToolTip
+$i = 0
+foreach ($name in 'General', 'Clocks', 'Cards', 'Extras', 'Layout', 'About') {
+    $p = New-Ctl Panel 136 0 504 440 ''
+    $p.Visible = $false
+    $pages[$name] = $p
+    $script:page = $nav
+    $b = New-Ctl Button 0 (16 + $i * 40) 130 36 "   $name"
+    $b.TextAlign = 'MiddleLeft'; $b.FlatAppearance.BorderSize = 0; $b.BackColor = $navBg; $b.TabStop = $false
+    $b.Tag = $name
+    $b.Add_Click({ Show-Page $this.Tag })
+    $navButtons[$name] = $b
+    $script:page = $form
+    $i++
+}
+
+# ---------- General: location, units, accent color ----------
+
+$script:page = $pages['General']
 New-Header 'LOCATION  (weather, sunrise / sunset)' 10
 New-Ctl Label 16 34 80 24 'Search city' | Out-Null
 $tbSearch = New-Ctl TextBox 100 34 290 24 ''
@@ -199,11 +264,58 @@ $btnFind.Add_Click({
     }
 })
 
-# World clocks
-New-Header 'WORLD CLOCKS' 104
+# Units: value written to variables.inc, then the text shown in the list
+$imperial = (Get-ItemProperty 'HKCU:\Control Panel\International' -ErrorAction SilentlyContinue).iMeasure -eq '1'
+$autoText = 'Auto (Windows: ' + $(if ($imperial) { 'U.S.' } else { 'metric' }) + ')'
+$tempUnits = [ordered]@{ auto = $autoText; C = '°C'; F = '°F' }
+$windUnits = [ordered]@{ auto = $autoText; kmh = 'km/h'; mph = 'mph'; ms = 'm/s'; kn = 'knots' }
+# A list of values: .Tag holds the keys, unknown current value selects the first (auto / off)
+function New-ValueList([int]$x, [int]$y, [int]$w, [System.Collections.Specialized.OrderedDictionary]$items, [string]$value) {
+    $c = New-Ctl ComboBox $x $y $w 24 ''
+    foreach ($t in $items.Values) { $c.Items.Add($t) | Out-Null }
+    $keys = @($items.Keys)
+    $idx = [Array]::FindIndex($keys, [Predicate[object]]{ param($k) $k -eq $value })   # -eq: case-insensitive, like units.inc
+    $c.SelectedIndex = [Math]::Max($idx, 0)
+    $c.Tag = $keys
+    $c
+}
+New-Header 'UNITS  (weather)' 104
+New-Ctl Label 16 128 80 24 'Temperature' | Out-Null
+$cbTemp = New-ValueList 100 128 170 $tempUnits $cur['UnitTemp']
+New-Ctl Label 284 128 40 24 'Wind' | Out-Null
+$cbWind = New-ValueList 324 128 160 $windUnits $cur['UnitWind']
+
+New-Header 'ACCENT COLOR' 172
+$presets = '6EB9AC', '4FC3F7', '6E9BFF', 'A98BFF', 'E879C9', 'FF7A90', 'F2564B', 'FF9F5A', 'FFC857', 'B5E36B', '5FD38D', '3CCBC0', 'C3CAD6', 'F2F5FA'
+New-Ctl Label 16 240 80 24 'Color' | Out-Null
+$tbHex = New-Ctl TextBox 100 240 120 24 ('#{0:X2}{1:X2}{2:X2}' -f $accRgb[0], $accRgb[1], $accRgb[2])
+$preview = New-Ctl Panel 232 240 28 24 ''
+$preview.BorderStyle = 'FixedSingle'
+$hint = New-Ctl Label 270 240 214 24 '#RRGGBB or R,G,B'
+$hint.ForeColor = $dim
+function Update-Preview {
+    $c = ConvertTo-Rgb $tbHex.Text
+    if ($c) { $preview.BackColor = [Drawing.Color]::FromArgb($c[0], $c[1], $c[2]) }
+}
+$tbHex.Add_TextChanged({ Update-Preview })
+Update-Preview
+for ($k = 0; $k -lt $presets.Count; $k++) {
+    $b = New-Ctl Button (16 + $k * 34) 198 28 28 ''
+    $b.BackColor = [Drawing.ColorTranslator]::FromHtml('#' + $presets[$k])
+    $b.FlatAppearance.BorderColor = $dim
+    $b.Tag = '#' + $presets[$k]
+    $b.Add_Click({ $tbHex.Text = $this.Tag })
+}
+
+# ---------- Clocks: two world clocks ----------
+
+$script:page = $pages['Clocks']
+New-Header 'WORLD CLOCKS' 10
+New-Ctl Label 16 34 80 24 'Show' | Out-Null
+$cbClocks = New-ValueList 100 34 290 ([ordered]@{ '2' = 'Two cities side by side'; '1' = 'One city, with a globe' }) $cur['WorldClocks']
 $world = @()
 for ($i = 1; $i -le 2; $i++) {
-    $y = 128 + ($i - 1) * 70
+    $y = 74 + ($i - 1) * 70
     New-Ctl Label 16 $y 80 24 "City $i" | Out-Null
     $row = [pscustomobject]@{
         City  = New-Ctl TextBox 100 $y 150 24 $cur["WorldCity$i"]
@@ -229,36 +341,224 @@ for ($i = 1; $i -le 2; $i++) {
     })
     $world += $row
 }
+function Update-ClockRows { foreach ($c in $world[1].PSObject.Properties.Value) { $c.Enabled = $cbClocks.SelectedIndex -eq 0 } }
+$cbClocks.Add_SelectedIndexChanged({ Update-ClockRows })
+Update-ClockRows
 
-# Accent color
-New-Header 'ACCENT COLOR' 262
-$presets = '6EB9AC', '4FC3F7', '6E9BFF', 'A98BFF', 'E879C9', 'FF7A90', 'F2564B', 'FF9F5A', 'FFC857', 'B5E36B', '5FD38D', '3CCBC0', 'C3CAD6', 'F2F5FA'
-$tbHex = New-Ctl TextBox 100 330 120 24 ('#{0:X2}{1:X2}{2:X2}' -f $accRgb[0], $accRgb[1], $accRgb[2])
-$preview = New-Ctl Panel 232 330 28 24 ''
-$preview.BorderStyle = 'FixedSingle'
-$hint = New-Ctl Label 270 330 214 24 '#RRGGBB or R,G,B'
-$hint.ForeColor = $dim
-New-Ctl Label 16 330 80 24 'Color' | Out-Null
-function Update-Preview {
-    $c = ConvertTo-Rgb $tbHex.Text
-    if ($c) { $preview.BackColor = [Drawing.Color]::FromArgb($c[0], $c[1], $c[2]) }
+# ---------- Cards: which cards are on, disk drives, layout ----------
+
+$script:page = $pages['Cards']
+$catalog = (Import-PowerShellDataFile (Join-Path $scripts 'cards.psd1')).Cards
+function Get-VarList([string]$k) { @(([string]$cur[$k]) -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+$cardsOn = Get-VarList 'CardsOn'
+$cardsOff = Get-VarList 'CardsOff'
+
+New-Header 'CARDS  (a card that is off costs nothing)' 10
+$lv = New-Ctl ListView 16 34 468 300 ''
+$lv.View = 'Details'; $lv.CheckBoxes = $true; $lv.FullRowSelect = $true; $lv.HeaderStyle = 'Nonclickable'
+$lv.BackColor = $fieldBg; $lv.ForeColor = $fg; $lv.BorderStyle = 'FixedSingle'
+$lv.Columns.Add('Card', (Scale 170)) | Out-Null
+$lv.Columns.Add('Group', (Scale 90)) | Out-Null
+$lv.Columns.Add('Updates', (Scale 184)) | Out-Null
+foreach ($d in $catalog | Where-Object { -not $_.Drive }) {
+    $it = New-Object Windows.Forms.ListViewItem($d.Name)
+    $it.SubItems.Add($(if ($d.Group -eq 'Work') { 'Work' } else { 'Desktop' })) | Out-Null
+    $it.SubItems.Add($(if ($d.Required) { "$($d.Cost) (always on)" } else { $d.Cost })) | Out-Null
+    $it.Tag = $d
+    $it.Checked = if ($d.Required) { $true } elseif ($d.On) { $cardsOff -notcontains $d.Id } else { $cardsOn -contains $d.Id }
+    $lv.Items.Add($it) | Out-Null
 }
-$tbHex.Add_TextChanged({ Update-Preview })
-Update-Preview
-for ($k = 0; $k -lt $presets.Count; $k++) {
-    $b = New-Ctl Button (16 + $k * 34) 288 28 28 ''
-    $b.BackColor = [Drawing.ColorTranslator]::FromHtml('#' + $presets[$k])
-    $b.FlatAppearance.BorderColor = $dim
-    $b.Tag = '#' + $presets[$k]
-    $b.Add_Click({ $tbHex.Text = $this.Tag })
+$lv.Add_ItemCheck({ param($s, $e) if ($s.Items[$e.Index].Tag.Required) { $e.NewValue = 'Checked' } })
+
+New-Header 'DISKS  (one card per drive)' 346
+$drives = [ordered]@{ '' = '(off)' }
+foreach ($dr in [IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady -and $_.DriveType -in 'Fixed', 'Removable', 'Network' }) {
+    $label = if ($dr.VolumeLabel) { " $($dr.VolumeLabel)" } else { '' }
+    $drives[$dr.Name.TrimEnd('\')] = "$($dr.Name.TrimEnd('\'))$label  ($([Math]::Round($dr.TotalSize / 1GB)) GB)"
+}
+$diskLists = @()
+for ($n = 1; $n -le 4; $n++) {
+    $items = [ordered]@{}; foreach ($k in $drives.Keys) { $items[$k] = $drives[$k] }
+    $v = [string]$cur["Disk$n"]
+    if ($v -and -not $items.Contains($v)) { $items[$v] = "$v  (not connected)" }
+    $x = if ($n % 2) { 16 } else { 258 }
+    $y = 370 + [Math]::Floor(($n - 1) / 2) * 32
+    New-Ctl Label $x $y 50 24 "Disk $n" | Out-Null
+    $diskLists += New-ValueList ($x + 54) $y 172 $items $v
 }
 
-# Apply / close
-$status = New-Ctl Label 16 392 270 24 ''
+# ---------- Extras: ping, air quality, countdown, shortcuts ----------
+
+$script:page = $pages['Extras']
+New-Header 'PING  (host to measure)' 10
+New-Ctl Label 16 34 80 24 'Host' | Out-Null
+$tbPing = New-Ctl TextBox 100 34 200 24 $cur['PingHost']
+New-Header 'AIR QUALITY' 66
+New-Ctl Label 16 90 80 24 'Scale' | Out-Null
+$cbAqi = New-ValueList 100 90 200 ([ordered]@{ auto = 'Auto (Windows region)'; us = 'US AQI'; eu = 'European AQI' }) $cur['AqiScale']
+New-Header 'COUNTDOWN  (date as yyyy-MM-dd, empty = off)' 122
+$cdRows = @()
+for ($n = 1; $n -le 3; $n++) {
+    $y = 146 + ($n - 1) * 28
+    New-Ctl Label 16 $y 80 24 "Event $n" | Out-Null
+    $d = New-Ctl TextBox 100 $y 100 24 $cur["CountdownDate$n"]
+    New-Ctl Label 208 $y 40 24 'Name' | Out-Null
+    $cdRows += [pscustomobject]@{ Date = $d; Name = New-Ctl TextBox 250 $y 234 24 $cur["CountdownName$n"] }
+}
+New-Header 'SHORTCUTS  (program, folder, file or URL)' 238
+$scRows = @()
+for ($n = 1; $n -le 6; $n++) {
+    $y = 262 + ($n - 1) * 28
+    New-Ctl Label 16 $y 80 24 "Shortcut $n" | Out-Null
+    $row = [pscustomobject]@{
+        Name   = New-Ctl TextBox 100 $y 110 24 $cur["ShortcutName$n"]
+        Path   = New-Ctl TextBox 218 $y 232 24 $cur["ShortcutPath$n"]
+        Browse = New-Ctl Button 458 $y 26 24 '...'
+    }
+    $row.Browse.Tag = $row
+    $row.Browse.Add_Click({
+        $r = $this.Tag
+        $dlg = New-Object Windows.Forms.OpenFileDialog
+        $dlg.Filter = 'All files (*.*)|*.*'; $dlg.DereferenceLinks = $false   # keep a .lnk as the shortcut itself
+        if ($dlg.ShowDialog($form) -eq 'OK') {
+            $r.Path.Text = $dlg.FileName
+            if (-not $r.Name.Text.Trim()) { $r.Name.Text = [IO.Path]::GetFileNameWithoutExtension($dlg.FileName) }
+        }
+        $dlg.Dispose()
+    })
+    $scRows += $row
+}
+
+# ---------- Layout: edit mode (lock / unlock), arrange, monitors ----------
+
+$script:page = $pages['Layout']
+$stateDir = Join-Path $env:APPDATA 'Rainmeter\SlateWork'
+function Get-Locked {
+    try { $j = Get-Content (Join-Path $stateDir 'layout-state.json') -Raw | ConvertFrom-Json; if ($null -ne $j.locked) { return [bool]$j.locked } } catch {}
+    $true
+}
+$script:locked = Get-Locked
+$script:lockPendingUntil = [DateTime]::MinValue
+
+New-Header 'EDIT MODE' 10
+$lblLock = New-Ctl Label 16 34 468 24 ''
+$btnLock = New-Ctl Button 16 64 220 32 ''
+$hintLock = New-Ctl Label 16 104 468 40 ('While unlocked every card has an accent border: drag them where you want. ' +
+    'Locking snaps them to the 8 px grid and saves the positions for this monitor arrangement.')
+$hintLock.ForeColor = $dim; $hintLock.TextAlign = 'TopLeft'
+
+function Update-LayoutPage([bool]$locked) {
+    $script:locked = $locked
+    if ($locked) {
+        $lblLock.Text = 'Cards are locked.'; $btnLock.Text = 'Unlock to drag'
+        $btnLock.BackColor = $fieldBg; $btnLock.ForeColor = $fg
+    } else {
+        $lblLock.Text = 'Cards are UNLOCKED: drag them now, then lock.'; $btnLock.Text = 'Lock and save positions'
+        $btnLock.BackColor = $accColor; $btnLock.ForeColor = $bg
+    }
+    $saved = 0
+    try { $saved = @((Get-Content (Join-Path $stateDir 'saved-layout.json') -Raw | ConvertFrom-Json).PSObject.Properties).Count } catch {}
+    $mons = @([Windows.Forms.Screen]::AllScreens | Sort-Object { -not $_.Primary } | ForEach-Object {
+        "$(if ($_.Primary) { 'Main' } else { 'Second' }): $($_.Bounds.Width) x $($_.Bounds.Height)"
+    })
+    $lblMon.Text = ($mons -join '   ·   ') + "`nSaved arrangements: $saved (each monitor setup keeps its own positions)"
+}
+
+$btnLock.Add_Click({
+    Start-SlateScript 'relayout.ps1' '-Action ToggleLock'
+    # relayout writes the new state after a few seconds; trust the click until then
+    $script:lockPendingUntil = [DateTime]::Now.AddSeconds(10)
+    Update-LayoutPage (-not $script:locked)
+    $status.Text = if ($script:locked) { 'Locking: snapping and saving...' } else { 'Unlocked: drag the cards.' }
+})
+
+New-Header 'ARRANGE' 160
+$btnRealign = New-Ctl Button 16 184 150 28 'Realign now'
+$btnSave = New-Ctl Button 174 184 150 28 'Save positions'
+$btnReset = New-Ctl Button 332 184 152 28 'Reset to default'
+$btnRealign.Add_Click({ Start-SlateScript 'relayout.ps1' '-Action Realign -Force'; $status.Text = 'Realigning...' })
+$btnSave.Add_Click({ Start-SlateScript 'relayout.ps1' '-Action Save'; $status.Text = 'Snapped and saved.' })
+$btnReset.Add_Click({ Start-SlateScript 'relayout.ps1' '-Action Reset'; $status.Text = 'Back to the default layout.' })
+$tip.SetToolTip($btnRealign, 'Put every card that is on at its saved spot (or the default one).')
+$tip.SetToolTip($btnSave, 'Snap the cards to the grid and save where they are now, without locking.')
+$tip.SetToolTip($btnReset, 'Forget the saved positions for this monitor setup and pack the cards again.')
+
+New-Header 'MONITORS' 228
+$lblMon = New-Ctl Label 16 252 468 44 ''
+$lblMon.ForeColor = $dim; $lblMon.TextAlign = 'TopLeft'
+
+# Follows a lock or unlock done from a card's menu while this window is open. Runs only while the page is shown.
+$lockTimer = New-Object Windows.Forms.Timer
+$lockTimer.Interval = 2000
+$lockTimer.Add_Tick({
+    if ($pages['Layout'].Visible -and [DateTime]::Now -gt $script:lockPendingUntil) {
+        $l = Get-Locked
+        if ($l -ne $script:locked) { Update-LayoutPage $l }
+    }
+})
+$lockTimer.Start()
+
+# ---------- About ----------
+
+$script:page = $pages['About']
+New-Header 'SLATE' 10
+New-Ctl Label 16 34 468 24 "Version $($cur['SlateVersion'])  ·  $($cur['SlateRepo'])" | Out-Null
+$btnCheck = New-Ctl Button 16 66 150 28 'Check for updates'
+$btnNotes = New-Ctl Button 174 66 150 28 'Release notes'
+$btnData = New-Ctl Button 332 66 152 28 'Open data folder'
+$btnCheck.Add_Click({ Start-SlateScript 'updater.ps1' '-Action Check -Force'; $status.Text = 'Checking... the clock card shows the result.' })
+$btnNotes.Add_Click({ Start-SlateScript 'updater.ps1' '-Action OpenNotes' })
+$btnData.Add_Click({ Start-Process explorer.exe (Join-Path $env:APPDATA 'Rainmeter\SlateWork') })
+$about = New-Ctl Label 16 110 468 80 ("This window runs only while it is open. Settings live in @Resources\variables.inc and survive updates. " +
+    'Positions are saved per monitor arrangement when you lock the layout. Update problems are logged in the data folder (update.log).')
+$about.ForeColor = $dim; $about.TextAlign = 'TopLeft'
+
+# ---------- Apply / close ----------
+
+$script:page = $form
+$status = New-Ctl Label 152 456 186 24 ''
 $status.ForeColor = $dim
-$btnApply = New-Ctl Button 294 390 92 28 'Apply'
-$btnClose = New-Ctl Button 392 390 92 28 'Close'
+$btnApply = New-Ctl Button 344 454 92 28 'Apply'
+$btnRevert = New-Ctl Button 442 454 92 28 'Revert'
+$btnClose = New-Ctl Button 540 454 92 28 'Close'
+$tip.SetToolTip($btnApply, 'Save and show the changes. The window stays open.')
+$tip.SetToolTip($btnRevert, 'Throw away the changes not applied yet (back to the saved values).')
 $btnClose.Add_Click({ $form.Close() })
+$form.Add_FormClosing({
+    param($s, $e)
+    if ($script:locked) { return }
+    $r = [Windows.Forms.MessageBox]::Show('The cards are still unlocked. Lock them and save their positions?', 'Slate settings', 'YesNoCancel', 'Question')
+    if ($r -eq 'Cancel') { $e.Cancel = $true }
+    elseif ($r -eq 'Yes') { Start-SlateScript 'relayout.ps1' '-Action ToggleLock' }
+})
+$form.AcceptButton = $null
+
+function Select-Value($combo, [string]$value) {
+    $combo.SelectedIndex = [Math]::Max([Array]::FindIndex([object[]]$combo.Tag, [Predicate[object]]{ param($k) $k -eq $value }), 0)
+}
+
+# Puts the saved values back into every control
+function Set-Controls($v) {
+    $tbSearch.Text = ''; $tbName.Text = $v['LocationName']; $tbLat.Text = $v['Latitude']; $tbLon.Text = $v['Longitude']
+    Select-Value $cbTemp $v['UnitTemp']; Select-Value $cbWind $v['UnitWind']; Select-Value $cbClocks $v['WorldClocks']
+    $rgb = ConvertTo-Rgb $v['AccentColor']
+    if ($rgb) { $tbHex.Text = '#{0:X2}{1:X2}{2:X2}' -f $rgb[0], $rgb[1], $rgb[2] }
+    for ($i = 1; $i -le 2; $i++) {
+        $r = $world[$i - 1]
+        $r.City.Text = $v["WorldCity$i"]; $r.Label.Text = $v["WorldSub$i"]; $r.Off.Text = $v["WorldTZ$i"]; $r.Dst.Checked = $v["WorldDST$i"] -eq '1'
+    }
+    $on = @(([string]$v['CardsOn']) -split ',' | ForEach-Object { $_.Trim() })
+    $off = @(([string]$v['CardsOff']) -split ',' | ForEach-Object { $_.Trim() })
+    foreach ($it in $lv.Items) {
+        $d = $it.Tag
+        $it.Checked = if ($d.Required) { $true } elseif ($d.On) { $off -notcontains $d.Id } else { $on -contains $d.Id }
+    }
+    for ($n = 1; $n -le 4; $n++) { Select-Value $diskLists[$n - 1] $v["Disk$n"] }
+    $tbPing.Text = $v['PingHost']; Select-Value $cbAqi $v['AqiScale']
+    for ($n = 1; $n -le 3; $n++) { $cdRows[$n - 1].Date.Text = $v["CountdownDate$n"]; $cdRows[$n - 1].Name.Text = $v["CountdownName$n"] }
+    for ($n = 1; $n -le 6; $n++) { $scRows[$n - 1].Name.Text = $v["ShortcutName$n"]; $scRows[$n - 1].Path.Text = $v["ShortcutPath$n"] }
+}
+$btnRevert.Add_Click({ Set-Controls (Read-Vars); $status.Text = 'Back to the saved values.' })
 
 $btnApply.Add_Click({
     $err = @()
@@ -276,11 +576,19 @@ $btnApply.Add_Click({
         if (-not $world[$i].City.Text.Trim()) { $err += "World clock $($i + 1): city is empty." }
         $offs += $o
     }
+    if (-not $tbPing.Text.Trim() -or $tbPing.Text.Trim() -match '\s') { $err += 'Ping: host is required and cannot contain spaces.' }
+    for ($n = 1; $n -le 3; $n++) {
+        $cd = $cdRows[$n - 1]; $dt = $cd.Date.Text.Trim(); $dn = $cd.Name.Text.Trim(); $when = [DateTime]::MinValue
+        if ($dt -and -not [DateTime]::TryParseExact($dt, 'yyyy-MM-dd', $inv, 'None', [ref]$when)) { $err += "Countdown $n`: date must be yyyy-MM-dd." }
+        elseif ([bool]$dt -ne [bool]$dn) { $err += "Countdown $n`: needs both a date and a name." }
+    }
     if ($err.Count) { [Windows.Forms.MessageBox]::Show(($err -join "`n"), 'Slate settings') | Out-Null; return }
 
     $new = [ordered]@{
         Latitude = Format-Num $lat '0.####'; Longitude = Format-Num $lon '0.####'; LocationName = $tbName.Text.Trim()
         AccentColor = "$($c[0]),$($c[1]),$($c[2])"; AccentFill = "$($c[0]),$($c[1]),$($c[2]),$accAlpha"
+        UnitTemp = $cbTemp.Tag[$cbTemp.SelectedIndex]; UnitWind = $cbWind.Tag[$cbWind.SelectedIndex]
+        WorldClocks = $cbClocks.Tag[$cbClocks.SelectedIndex]
     }
     for ($i = 0; $i -lt 2; $i++) {
         $n = $i + 1; $r = $world[$i]
@@ -290,21 +598,40 @@ $btnApply.Add_Click({
         $new["WorldTZ$n"] = Format-Num $offs[$i] '0.##'
         $new["WorldDST$n"] = if ($r.Dst.Checked) { '1' } else { '0' }
     }
+    # Cards are stored as differences from the catalog defaults, so new default cards in updates still show up
+    $new['CardsOn'] = (@($lv.Items | Where-Object { $_.Checked -and -not $_.Tag.On -and -not $_.Tag.Required } | ForEach-Object { $_.Tag.Id }) -join ',')
+    $new['CardsOff'] = (@($lv.Items | Where-Object { -not $_.Checked -and $_.Tag.On } | ForEach-Object { $_.Tag.Id }) -join ',')
+    for ($n = 1; $n -le 4; $n++) { $new["Disk$n"] = $diskLists[$n - 1].Tag[$diskLists[$n - 1].SelectedIndex] }
+
+    $new['PingHost'] = $tbPing.Text.Trim(); $new['AqiScale'] = $cbAqi.Tag[$cbAqi.SelectedIndex]
+    for ($n = 1; $n -le 3; $n++) { $new["CountdownDate$n"] = $cdRows[$n - 1].Date.Text.Trim(); $new["CountdownName$n"] = $cdRows[$n - 1].Name.Text.Trim() }
+    for ($n = 1; $n -le 6; $n++) { $new["ShortcutName$n"] = $scRows[$n - 1].Name.Text.Trim(); $new["ShortcutPath$n"] = $scRows[$n - 1].Path.Text.Trim() }
 
     $old = Read-Vars
-    $changed = @($new.Keys | Where-Object { $old[$_] -ne $new[$_] })
+    $changed = @($new.Keys | Where-Object { [string]$old[$_] -ne [string]$new[$_] })
     if (-not $changed) { $status.Text = 'Nothing changed.'; return }
     Write-Vars ([hashtable]$new)
+    $script:cur = Read-Vars
 
+    # Cards turned on or off (disks included): the layout watcher activates, deactivates and repacks them
+    $layoutChanged = [bool]($changed | Where-Object { $_ -match '^Cards' -or ($_ -match '^Disk\d$' -and ([bool]$old[$_]) -ne ([bool]$new[$_])) })
     if ($changed -contains 'AccentColor') {
-        & $rm '!RefreshApp'
+        & $rm '!RefreshApp'   # the clock card's refresh runs the layout watcher as well
     } else {
-        if ($changed | Where-Object { $_ -match '^(Latitude|Longitude|LocationName)$' }) {
+        if ($changed | Where-Object { $_ -match '^(Latitude|Longitude|LocationName|UnitTemp|UnitWind)$' }) {
             'Slate\Weather', 'Slate\WeatherDetails', 'Slate\SunMoon' | ForEach-Object { & $rm '!Refresh' $_ }
         }
         if ($changed | Where-Object { $_ -match '^World' }) { & $rm '!Refresh' 'Slate\WorldClock' }
+        foreach ($k in $changed | Where-Object { $_ -match '^Disk(\d)$' -and $old[$_] -and $new[$_] }) {
+            & $rm '!Refresh' $(if ($k -eq 'Disk1') { 'Slate\Disk' } else { "Slate\$k" })
+        }
+        foreach ($m in @{ PingHost = 'Ping'; AqiScale = 'AirQuality'; Countdown = 'Countdown'; Shortcut = 'Launcher' }.GetEnumerator()) {
+            if ($changed | Where-Object { $_ -like "$($m.Key)*" }) { & $rm '!Refresh' "Slate\$($m.Value)" }
+        }
+        if ($layoutChanged) { Start-SlateScript 'relayout.ps1' '-Action Watch' }
     }
     $status.Text = "Applied ($($changed.Count) changed)."
 })
 
+Show-Page 'General'
 [void]$form.ShowDialog()

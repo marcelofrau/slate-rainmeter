@@ -6,7 +6,8 @@ param(
 )
 
 $ErrorActionPreference = 'SilentlyContinue'
-$rm = 'C:\Program Files\Rainmeter\Rainmeter.exe'
+$rm = (Get-Process Rainmeter -ErrorAction SilentlyContinue | Select-Object -First 1).Path
+if (-not $rm) { $rm = Join-Path $env:ProgramFiles 'Rainmeter\Rainmeter.exe' }
 $rmIni = Join-Path $env:APPDATA 'Rainmeter\Rainmeter.ini'
 $stateDir = Join-Path $env:APPDATA 'Rainmeter\SlateWork'
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
@@ -114,39 +115,31 @@ function Get-LogicalWork($m) {
     }
 }
 
-$homeCards = @(
-    @{c='Slate\DesktopClock';   i='DesktopClock.ini';   col='left'; dy=0;   w=760; h=240},
-    @{c='Slate\Visualizer';     i='Visualizer.ini';     col='left'; dy=250; w=352; h=72},
-    @{c='Slate\Clock';          i='Clock.ini';          col=1;      dy=0;   w=256; h=128},
-    @{c='Slate\WorldClock';     i='WorldClock.ini';     col=1;      dy=136; w=256; h=64},
-    @{c='Slate\Weather';        i='Weather.ini';        col=1;      dy=208; w=256; h=128},
-    @{c='Slate\WeatherDetails'; i='WeatherDetails.ini'; col=1;      dy=344; w=256; h=64},
-    @{c='Slate\SunMoon';        i='SunMoon.ini';        col=1;      dy=416; w=256; h=64},
-    @{c='Slate\Calendar';       i='Calendar.ini';       col=1;      dy=488; w=256; h=264},
-    @{c='Slate\CPU';            i='CPU.ini';            col=2;      dy=0;   w=256; h=128},
-    @{c='Slate\RAM';            i='RAM.ini';            col=2;      dy=136; w=256; h=64},
-    @{c='Slate\GPU';            i='GPU.ini';            col=2;      dy=208; w=256; h=128},
-    @{c='Slate\Disk';           i='Disk.ini';           col=2;      dy=344; w=256; h=128},
-    @{c='Slate\Network';        i='Network.ini';        col=2;      dy=480; w=256; h=128},
-    @{c='Slate\Media';          i='Media.ini';          col=2;      dy=616; w=256; h=64},
-    @{c='Slate\Volume';         i='Volume.ini';         col=2;      dy=688; w=256; h=64}
-)
-
-$workCards = @(
-    @{c='Slate\Work\Comms';        i='Comms.ini';        col=1; dy=0;   w=256; h=320},
-    @{c='Slate\Work\Bluetooth';    i='Bluetooth.ini';    col=1; dy=328; w=256; h=64},
-    @{c='Slate\Work\Jira';         i='Jira.ini';         col=1; dy=400; w=256; h=192},
-    @{c='Slate\Work\Confluence';   i='Confluence.ini';   col=1; dy=600; w=256; h=192},
-    @{c='Slate\Work\ClaudeCost';   i='ClaudeCost.ini';   col=2; dy=0;   w=256; h=128},
-    @{c='Slate\Work\CopilotQuota'; i='CopilotQuota.ini'; col=2; dy=136; w=256; h=128},
-    @{c='Slate\Work\AIModels';     i='AIModels.ini';     col=2; dy=272; w=256; h=520},
-    @{c='Slate\Work\Battery';      i='Battery.ini';      col=3; dy=0;   w=256; h=128},
-    @{c='Slate\Work\Focus';        i='Focus.ini';        col=3; dy=136; w=256; h=128},
-    @{c='Slate\Work\Stopwatch';    i='Stopwatch.ini';    col=3; dy=272; w=256; h=128},
-    @{c='Slate\Work\Notes';        i='Notes.ini';        col=3; dy=408; w=256; h=384}
-)
-
-$allCards = $homeCards + $workCards
+# ---------- Cards: catalog (cards.psd1) + what the user turned on (variables.inc) ----------
+$varsInc = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\variables.inc'))
+$vars = @{}
+if (Test-Path $varsInc) {
+    $vb = [IO.File]::ReadAllBytes($varsInc)
+    $venc = if ($vb.Length -ge 2 -and $vb[0] -eq 0xFF -and $vb[1] -eq 0xFE) { [Text.Encoding]::Unicode } else { [Text.UTF8Encoding]::new($false) }
+    foreach ($m in [regex]::Matches($venc.GetString($vb), '(?m)^([A-Za-z0-9_]+)=([^\r\n]*)')) { $vars[$m.Groups[1].Value] = $m.Groups[2].Value.Trim() }
+}
+function Get-VarList([string]$k) { @(([string]$vars[$k]) -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+$catalog = (Import-PowerShellDataFile (Join-Path $PSScriptRoot 'cards.psd1')).Cards
+function Get-Cards {
+    $cardsOn = Get-VarList 'CardsOn'
+    $cardsOff = Get-VarList 'CardsOff'
+    @(foreach ($d in $catalog) {
+        $on = if ($d.Required) { $true }
+              elseif ($d.Drive) { [bool]$vars[$d.Drive] }
+              elseif ($d.On) { $cardsOff -notcontains $d.Id }
+              else { $cardsOn -contains $d.Id }
+        [pscustomobject]@{ id = $d.Id; c = "Slate\$($d.Id)"; i = $d.Ini; col = $d.Col; group = $d.Group; w = $d.W; h = $d.H; on = $on
+                           default = [bool]$d.On; fixed = [bool]($d.Required -or $d.Drive) }
+    })
+}
+$allCards = Get-Cards
+# Which cards are on: Watch realigns when this changes (settings window, update)
+$cardsKey = (@($allCards | Where-Object on | ForEach-Object c) -join ',')
 
 $screens = Get-SlateMonitors
 $primary = $screens | Where-Object { $_.Primary } | Select-Object -First 1
@@ -159,12 +152,13 @@ $sigParts = foreach ($s in ($screens | Sort-Object X, Y)) {
 $topologyKey = "M$($screens.Count)_" + ($sigParts -join '|')
 
 # Default: locked = $true (protected from accidental drag; UNLOCKED is highlighted when active)
-$state = @{ locked = $true; lastTopology = '' }
+$state = @{ locked = $true; lastTopology = ''; lastCards = '' }
 if (Test-Path $stateFile) {
     try {
         $loaded = Get-Content $stateFile -Raw | ConvertFrom-Json
         if ($null -ne $loaded.locked) { $state.locked = [bool]$loaded.locked }
         if ($null -ne $loaded.lastTopology) { $state.lastTopology = [string]$loaded.lastTopology }
+        if ($null -ne $loaded.lastCards) { $state.lastCards = [string]$loaded.lastCards } else { $migrateCards = $true }
     } catch {}
 }
 
@@ -298,7 +292,7 @@ function Update-ClockBadge([string]$statusText) {
     # Locked = subtle/faint; Unlocked = highlighted in Cyber-Sage Accent + open shackle!
     $lockColor   = if ($state.locked) { '155,164,178,105' } else { '#AccentColor#,255' }
     $shackleRightY = if ($state.locked) { '5' } else { '2' }
-    $lockTip     = if ($state.locked) { 'Cards LOCKED (click to unlock & drag)' } else { 'EDIT MODE: UNLOCKED (click to lock & auto-snap 8px gaps)' }
+    $lockTip     = if ($state.locked) { 'Cards LOCKED (click to unlock & drag)' } else { 'EDIT MODE: drag the cards, then click to lock (snaps to 8px gaps and saves the positions)' }
     & $rm '!SetVariable' 'LockColor' $lockColor 'Slate\Clock'
     & $rm '!SetVariable' 'LockShackleY' $shackleRightY 'Slate\Clock'
     & $rm '!SetVariable' 'LockTip' $lockTip 'Slate\Clock'
@@ -313,24 +307,25 @@ function Update-ClockBadge([string]$statusText) {
     & $rm '!Redraw' 'Slate\Clock'
 }
 
-if ($Action -eq 'ToggleLock') {
-    $state.locked = -not $state.locked
-    $val = if ($state.locked) { '0' } else { '1' }
-    if ($state.locked) {
-        # When locking back after editing, magnetically snap cards to 8px spacing!
-        Invoke-MagneticSnap | Out-Null
+# One-time migration, first run after the card catalog shipped (v3.1.0 and older activated every card on each
+# realign): keep the cards the user has on right now instead of falling back to the defaults.
+if ($migrateCards) {
+    $act = Read-IniPositions
+    $vars['CardsOn'] = (@($allCards | Where-Object { -not $_.fixed -and -not $_.default -and $act[$_.c].active -eq 1 } | ForEach-Object id) -join ',')
+    $vars['CardsOff'] = (@($allCards | Where-Object { -not $_.fixed -and $_.default -and $act[$_.c] -and $act[$_.c].active -ne 1 } | ForEach-Object id) -join ',')
+    $vt = $venc.GetString($vb).TrimStart([char]0xFEFF)
+    foreach ($k in 'CardsOn', 'CardsOff') {
+        $line = "$k=$($vars[$k])"
+        $vt = if ($vt -match "(?m)^$k=") { [regex]::Replace($vt, "(?m)^$k=[^\r\n]*", [Text.RegularExpressions.MatchEvaluator]{ param($m) $line }) } else { $vt.TrimEnd() + "`r`n$line`r`n" }
     }
-    foreach ($card in $allCards) {
-        & $rm '!Draggable' $val $card.c
-        & $rm '!SnapEdges' '1' $card.c
-    }
+    [IO.File]::WriteAllText($varsInc, $vt, $venc)
+    $allCards = Get-Cards
+    $cardsKey = (@($allCards | Where-Object on | ForEach-Object c) -join ',')
+    $state.lastCards = $cardsKey   # nothing to realign: the cards stay where they are
     Save-State
-    $msg = if ($state.locked) { 'LOCKED + SNAPPED' } else { 'UNLOCKED (DRAG)' }
-    Update-ClockBadge $msg
-    exit 0
 }
-
-if ($Action -eq 'Save') {
+# Snap to the 8px grid / neighbours, then remember the positions for this monitor arrangement
+function Save-Layout {
     $posMap = Invoke-MagneticSnap
     $saved = @{}
     if (Test-Path $savedFile) {
@@ -341,10 +336,50 @@ if ($Action -eq 'Save') {
     }
     $saved[$topologyKey] = $posMap
     $saved | ConvertTo-Json -Depth 4 | Set-Content -Path $savedFile -Encoding UTF8
-    Update-ClockBadge 'SNAPPED & SAVED'
+}
+
+# Edit mode: accent border on every active card, so it is obvious they can be dragged. Locking refreshes
+# the cards, which drops the override. Frameless skins (desktop clock, visualizer) have no MeterCard.
+function Set-EditHighlight([bool]$on) {
+    $posMap = Read-IniPositions
+    $accent = if ($vars['AccentColor']) { $vars['AccentColor'] } else { '110,185,172' }
+    $fill = if ($vars['CardColor']) { $vars['CardColor'] } else { '26,28,34,210' }
+    # Clock last: this script may run from the Clock's RunCommand, which kills it when the Clock refreshes
+    foreach ($card in @($allCards | Where-Object c -ne 'Slate\Clock') + @($allCards | Where-Object c -eq 'Slate\Clock')) {
+        if ($card.col -eq 'left' -or -not $posMap[$card.c] -or $posMap[$card.c].active -ne 1) { continue }
+        if ($on) {
+            & $rm '!SetOption' 'MeterCard' 'Shape' "Rectangle 1,1,254,$($card.h - 2),6,6 | StrokeWidth 1.5 | Stroke Color $accent,230 | Fill Color $fill" $card.c
+            & $rm '!UpdateMeter' 'MeterCard' $card.c
+            & $rm '!Redraw' $card.c
+        } else {
+            & $rm '!Refresh' $card.c
+        }
+    }
+}
+
+if ($Action -eq 'ToggleLock') {
+    $state.locked = -not $state.locked
+    $val = if ($state.locked) { '0' } else { '1' }
+    # Locking ends the edit: snap and save in one go, no separate "Save positions" step needed
+    if ($state.locked) { Save-Layout }
+    foreach ($card in $allCards) {
+        if (-not $card.on) { continue }
+        & $rm '!Draggable' $val $card.c
+        & $rm '!SnapEdges' '1' $card.c
+    }
+    Save-State
+    # Badge first: locking ends with the Clock refresh, which stops this script (see Set-EditHighlight)
+    $msg = if ($state.locked) { 'LOCKED + SAVED' } else { 'EDIT MODE: DRAG CARDS' }
+    Update-ClockBadge $msg
+    Set-EditHighlight (-not $state.locked)
     exit 0
 }
 
+if ($Action -eq 'Save') {
+    Save-Layout
+    Update-ClockBadge 'SNAPPED & SAVED'
+    exit 0
+}
 if ($Action -eq 'Reset') {
     if (Test-Path $savedFile) {
         try {
@@ -362,7 +397,7 @@ if ($Action -eq 'Reset') {
 
 if ($Action -eq 'Watch') {
     Update-ClockBadge ''
-    if (-not $Force -and $state.lastTopology -eq $topologyKey) {
+    if (-not $Force -and $state.lastTopology -eq $topologyKey -and $state.lastCards -eq $cardsKey) {
         exit 0
     }
     $Action = 'Realign'
@@ -370,6 +405,7 @@ if ($Action -eq 'Watch') {
 
 if ($Action -eq 'Realign') {
     $state.lastTopology = $topologyKey
+    $state.lastCards = $cardsKey
     Save-State
 
     $customPositions = $null
@@ -383,22 +419,63 @@ if ($Action -eq 'Realign') {
 
     # Rainmeter positions/sizes are in each monitor's scaled (logical) units, not physical pixels
     # (4K @150%: ini X=2304 -> physical 3456, 256px card -> 384px). Lay everything out in logical units.
+    # Only cards that are on take a slot, so turning one off closes its gap instead of leaving a hole.
+    $on = @($allCards | Where-Object on)
+    $pos = @{}
+    function Get-StackH($cards) { $h = -8; foreach ($c in $cards) { $h += $c.h + 8 }; [Math]::Max(0, $h) }
+    function Add-Stack($cards, [int]$x, [int]$y, [int]$gap = 8) { foreach ($c in $cards) { $pos[$c.c] = @($x, $y); $y += $c.h + $gap } }
+    # Columns that grow leftwards from $x, starting a new one when the next card would pass $bottom
+    function Add-Columns($cards, [int]$x, [int]$top, [int]$bottom) {
+        $y = $top
+        foreach ($c in $cards) {
+            if ($y -gt $top -and $y + $c.h -gt $bottom) { $x -= 264; $y = $top }
+            $pos[$c.c] = @($x, $y); $y += $c.h + 8
+        }
+    }
+
     $pw = Get-LogicalWork $primary
-    $homeStackH = 752
+    $homeOn = @($on | Where-Object { $_.group -eq 'Home' })
+    $col1 = @($homeOn | Where-Object { $_.col -eq 1 })
+    $col2 = @($homeOn | Where-Object { $_.col -eq 2 })
+    $extra = @($homeOn | Where-Object { $_.col -eq 'extra' })
+    $work = @($on | Where-Object { $_.group -eq 'Work' })
+    # Without a second monitor, Work cards join the extra columns of the primary one
+    if ($null -eq $secondary) { $extra += $work }
+
+    $homeStackH = [Math]::Max((Get-StackH $col1), (Get-StackH $col2))
     $rightMargin = [Math]::Max(48, [int][Math]::Round($pw.Width * 0.0375))
     $col2X = $pw.Right - 256 - $rightMargin
     $col1X = $col2X - 8 - 256
     $topY  = $pw.Y + [Math]::Max(24, [int][Math]::Floor(($pw.Height - $homeStackH) / 2))
+    Add-Stack $col1 $col1X $topY
+    Add-Stack $col2 $col2X $topY
+    # shortcut: extra columns can run into the desktop clock on narrow screens; drag them, locking saves the spot
+    Add-Columns $extra ($col1X - 264) $topY ($pw.Y + $pw.Height - 24)
 
     $leftX = $pw.X + [Math]::Max(48, [int][Math]::Round($pw.Width * 0.085))
     $leftY = $pw.Y + [Math]::Max(60, [int][Math]::Round($pw.Height * 0.52))
+    Add-Stack @($homeOn | Where-Object { $_.col -eq 'left' }) $leftX $leftY 10
+
+    if ($null -ne $secondary) {
+        $sw = Get-LogicalWork $secondary
+        $wCols = 1..3 | ForEach-Object { $n = $_; ,@($work | Where-Object { $_.col -eq $n }) }
+        $workStackH = ($wCols | ForEach-Object { Get-StackH $_ } | Measure-Object -Maximum).Maximum
+        $secMargin = [Math]::Max(32, [int][Math]::Round($sw.Width * 0.05))
+        $wCol3X = $sw.Right - 256 - $secMargin
+        $wTopY  = $sw.Y + [Math]::Max(16, [int][Math]::Floor(($sw.Height - $workStackH) / 2))
+        Add-Stack $wCols[0] ($wCol3X - 528) $wTopY
+        Add-Stack $wCols[1] ($wCol3X - 264) $wTopY
+        Add-Stack $wCols[2] $wCol3X $wTopY
+    }
 
     $dragVal = if ($state.locked) { '0' } else { '1' }
-
-    foreach ($card in $homeCards) {
-        $tx = if ($card.col -eq 'left') { $leftX } elseif ($card.col -eq 1) { $col1X } else { $col2X }
-        $ty = if ($card.col -eq 'left') { $leftY + $card.dy } else { $topY + $card.dy }
-
+    $posMap = Read-IniPositions
+    foreach ($card in $allCards) {
+        if (-not $card.on) {
+            if ($posMap[$card.c] -and $posMap[$card.c].active -eq 1) { & $rm '!DeactivateConfig' $card.c }
+            continue
+        }
+        $tx, $ty = $pos[$card.c]
         if ($customPositions -and $customPositions.PSObject.Properties[$card.c]) {
             $cp = $customPositions.PSObject.Properties[$card.c].Value
             if ($null -ne $cp.x -and $null -ne $cp.y) {
@@ -411,38 +488,5 @@ if ($Action -eq 'Realign') {
         & $rm '!Draggable' $dragVal $card.c
         & $rm '!SnapEdges' '1' $card.c
     }
-
-    if ($null -ne $secondary) {
-        $sw = Get-LogicalWork $secondary
-        $workStackH = 792
-        $secMargin = [Math]::Max(32, [int][Math]::Round($sw.Width * 0.05))
-        $wCol3X = $sw.Right - 256 - $secMargin
-        $wCol2X = $wCol3X - 8 - 256
-        $wCol1X = $wCol2X - 8 - 256
-        $wTopY  = $sw.Y + [Math]::Max(16, [int][Math]::Floor(($sw.Height - $workStackH) / 2))
-
-        foreach ($card in $workCards) {
-            $tx = if ($card.col -eq 1) { $wCol1X } elseif ($card.col -eq 2) { $wCol2X } else { $wCol3X }
-            $ty = $wTopY + $card.dy
-
-            if ($customPositions -and $customPositions.PSObject.Properties[$card.c]) {
-                $cp = $customPositions.PSObject.Properties[$card.c].Value
-                if ($null -ne $cp.x -and $null -ne $cp.y) {
-                    $tx = [int]$cp.x
-                    $ty = [int]$cp.y
-                }
-            }
-            & $rm '!ActivateConfig' $card.c $card.i
-            & $rm '!Move' $tx $ty $card.c
-            & $rm '!Draggable' $dragVal $card.c
-            & $rm '!SnapEdges' '1' $card.c
-        }
-    } else {
-        # Single monitor mode: hide Work cards automatically so they don't clutter the single screen
-        foreach ($card in $workCards) {
-            & $rm '!DeactivateConfig' $card.c
-        }
-    }
-
     Update-ClockBadge 'LAYOUT REALIGNED'
 }

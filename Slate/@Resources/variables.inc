@@ -11,9 +11,14 @@ SlateRepo=marcelofrau/slate-rainmeter
 Latitude=41.6488
 Longitude=-0.8891
 LocationName=Zaragoza
-UnitTemp=C
+; Units: auto = Windows region (Settings > Time & language > Region > Measurement system)
+; UnitTemp: auto, C or F | UnitWind: auto, kmh, mph, ms or kn
+UnitTemp=auto
+UnitWind=auto
 
-; --- World Clock (two zones; TZ = UTC offset in hours, DST = 1 to add local daylight saving) ---
+; --- World Clock (TZ = UTC offset in hours, DST = 1 to add local daylight saving) ---
+; WorldClocks: 1 = one city with a globe, 2 = two cities side by side
+WorldClocks=2
 WorldCity1=India
 WorldSub1=IST
 WorldTZ1=5.5
@@ -42,6 +47,41 @@ FontMedium=Oxanium Medium
 FontBold=Oxanium SemiBold
 FontClock=Oxanium Medium
 FontMono=Geist Mono Medium
+
+; --- Cards (settings window > Cards). Ids are folder names under Slate (see Scripts\cards.psd1) ---
+; CardsOn: extra cards turned on (e.g. Work\Notes,Work\Battery). CardsOff: default cards turned off (e.g. Media)
+CardsOn=
+CardsOff=
+; Disk cards: one drive each (C:, D:...). Empty = card off
+Disk1=C:
+Disk2=
+Disk3=
+Disk4=
+
+; --- Extra cards (off by default; settings window > Extras) ---
+PingHost=1.1.1.1
+; AqiScale: auto (U.S. region = US AQI, else European AQI), us or eu
+AqiScale=auto
+; Countdown: date as yyyy-MM-dd, empty = slot unused
+CountdownDate1=
+CountdownName1=
+CountdownDate2=
+CountdownName2=
+CountdownDate3=
+CountdownName3=
+; Launcher: program, folder, file or URL; empty = slot hidden
+ShortcutName1=Explorer
+ShortcutPath1=explorer.exe
+ShortcutName2=Terminal
+ShortcutPath2=wt.exe
+ShortcutName3=Settings
+ShortcutPath3=ms-settings:
+ShortcutName4=
+ShortcutPath4=
+ShortcutName5=
+ShortcutPath5=
+ShortcutName6=
+ShortcutPath6=
 
 ; --- Hardware ---
 GPUTotalMB=12282

@@ -2,6 +2,26 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 3.2.0
+
+### Added
+- **Units**: temperature in °C or °F and wind in km/h, mph, m/s or knots, set in the settings window or with `UnitTemp` / `UnitWind`. The default `auto` follows the Windows region's measurement system (U.S. gives °F and mph). Open-Meteo returns the values already converted.
+- **Cards on / off** (settings window → Cards). The catalog lives in `Scripts/cards.psd1`; `variables.inc` keeps only your changes (`CardsOn`, `CardsOff`). Cards that are off are deactivated, and the layout closes their gaps. Work cards are now off by default. Before, any second monitor got them. An existing install keeps the cards it has on.
+- **Up to four Disk cards**, one drive each (`Disk1`..`Disk4`). Each shows the space and the I/O of its own drive; the body is shared in `@Resources/disk.inc`.
+- **Edit mode**: unlocking gives every card an accent border; locking snaps and **saves** the positions (no separate save step).
+- **World clock with one or two cities** (`WorldClocks`). With one, the card shows a globe and a large time.
+- **Eight extra cards, off by default**: Forecast (5 days), AirQuality (AQI, PM2.5, pollen), System (version, uptime), Ping, PublicIP, RecycleBin, Countdown (up to three dates) and Launcher (up to six shortcuts). New **Extras** page in the settings window for the ping host, AQI scale, dates and shortcuts.
+- **Every card's right-click menu** has *Slate settings…* and *Lock / unlock layout*.
+- Settings window in pages: General, Clocks, Cards, **Layout** (lock state, unlock / lock, realign, save, reset, monitors; asks to lock when you close it unlocked), About (update check, release notes, data folder). Dark dropdowns. **Apply** keeps the window open; **Revert** throws away changes not applied yet.
+
+### Fixed
+- **In-app updater**: installing an update failed right after copying the files (`Test-Path` was given `-and` as a parameter). Settings were lost and the files stayed UTF-8, which garbled symbols. If an older updater left an install that way, the next check converts the files and refreshes. Settings lost that way cannot be recovered.
+- The hourly update check never ran (a RunCommand measure only runs when told to), so the pill appeared only after a refresh or a reboot.
+- The updater no longer hangs when a file is locked (robocopy retried 1,000,000 times, 30 s apart), and it writes failures to `%APPDATA%\Rainmeter\SlateWork\update.log`.
+- Scripts find Rainmeter through its running process, not only in `C:\Program Files\Rainmeter`.
+- A realign no longer turns back on cards you deactivated.
+- The settings window closed itself after applying an accent color. RunCommand kills the process it started when its skin refreshes, so the window now starts detached. For the same reason the updater cleans its temp folder before it refreshes Rainmeter.
+
 ## 3.1.0
 
 ### Added

@@ -143,8 +143,31 @@ if ($ProfileName -eq 'Work' -and -not $NoActivate) {
     $workScreen = $screens[$WorkMonitorIndex]
 }
 
+# Which cards are on is layout state, like the window positions Rainmeter keeps: carry it over the copy
+$cardKeys = 'CardsOn', 'CardsOff', 'Disk1', 'Disk2', 'Disk3', 'Disk4'
+$dstVars = "$dst\@Resources\variables.inc"
+$keep = @{}
+if (Test-Path $dstVars) {
+    foreach ($m in [regex]::Matches([System.IO.File]::ReadAllText($dstVars), '(?m)^([A-Za-z0-9]+)=([^\r\n]*)')) {
+        if ($cardKeys -contains $m.Groups[1].Value) { $keep[$m.Groups[1].Value] = $m.Groups[2].Value }
+    }
+}
+if ($ProfileName -eq 'Work' -and -not $NoActivate) {
+    $workIds = (Import-PowerShellDataFile "$src\@Resources\Scripts\cards.psd1").Cards | Where-Object { $_.Group -eq 'Work' } | ForEach-Object Id
+    $keep['CardsOn'] = (@(([string]$keep['CardsOn']) -split ',' | Where-Object { $_ }) + $workIds | Select-Object -Unique) -join ','
+}
+
 robocopy $src $dst /MIR /NJH /NJS /NDL | Out-Null
 if ($LASTEXITCODE -ge 8) { Write-Host "robocopy failed ($LASTEXITCODE)"; exit 1 }
+
+if ($keep.Count) {
+    $vText = [System.IO.File]::ReadAllText($dstVars)
+    foreach ($k in $keep.Keys) {
+        $line = "$k=$($keep[$k])"
+        $vText = [regex]::Replace($vText, "(?m)^$k=[^\r\n]*", [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $line })
+    }
+    [System.IO.File]::WriteAllText($dstVars, $vText)
+}
 
 # Convert .ini/.inc to UTF-16 LE (Unicode), which Rainmeter 4.5+ requires for Unicode symbols
 Get-ChildItem $dst -Recurse -Include *.ini,*.inc | ForEach-Object {

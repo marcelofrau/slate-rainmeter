@@ -53,6 +53,12 @@ Install [Oxanium](https://fonts.google.com/specimen/Oxanium) and [Geist Mono](ht
 
 They need internet access to `api.open-meteo.com`. Check the coordinates in the settings window (latitude between −90 and 90, longitude between −180 and 180).
 
+## The update pill does not appear, or the update fails
+
+Slate checks GitHub when the clock card loads and then every hour (at most one request every 6 hours). Right-click the clock card (the small one with the date) → **Check for Slate Updates** forces a check. A failed check or install writes the reason to `%APPDATA%\Rainmeter\SlateWork\update.log`.
+
+**Coming from v3.1.0 or older:** the updater in those versions has a bug. It installs the new files but then stops before restoring your settings. Use the `.rmskin` from the release page instead, or open **Slate settings…** again after the update. Later versions update correctly.
+
 ## A Work card is empty or says `NO TOKEN`
 
 Check [WORK-PROFILE.md](WORK-PROFILE.md) for what that card needs, then confirm `%APPDATA%\Rainmeter\SlateWork\.env` exists. Run the fetcher by hand to see its output, for example:

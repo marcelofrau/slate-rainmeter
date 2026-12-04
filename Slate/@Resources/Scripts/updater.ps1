@@ -7,11 +7,26 @@ param(
 )
 
 $ErrorActionPreference = 'SilentlyContinue'
-$rm = 'C:\Program Files\Rainmeter\Rainmeter.exe'
+# Rainmeter starts this script, so its own process tells where it lives (not always Program Files)
+$rm = (Get-Process Rainmeter -ErrorAction SilentlyContinue | Select-Object -First 1).Path
+if (-not $rm) { $rm = Join-Path $env:ProgramFiles 'Rainmeter\Rainmeter.exe' }
 $rmIni = Join-Path $env:APPDATA 'Rainmeter\Rainmeter.ini'
 $stateDir = Join-Path $env:APPDATA 'Rainmeter\SlateWork'
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
 $updateFile = Join-Path $stateDir 'update-state.json'
+$logFile = Join-Path $stateDir 'update.log'
+
+function Write-Log([string]$msg) {
+    "$([DateTime]::Now.ToString('s')) $msg" | Add-Content -Path $logFile -Encoding UTF8
+}
+
+# Rainmeter 4.5+ needs UTF-16 LE (with BOM) .ini/.inc to read Unicode symbols
+function Convert-SkinToUtf16 {
+    Get-ChildItem $skinDir -Recurse -Include *.ini, *.inc | ForEach-Object {
+        $t = [System.IO.File]::ReadAllText($_.FullName)
+        [System.IO.File]::WriteAllText($_.FullName, $t, [System.Text.Encoding]::Unicode)
+    }
+}
 
 # Resolve installed Slate folder and current version
 $skinDir = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
@@ -76,6 +91,16 @@ if ($Action -eq 'OpenNotes') {
 }
 
 if ($Action -eq 'Check') {
+    # Self-heal installs left half-done by the updater of v3.1.0 and older: files copied, never converted to UTF-16.
+    # Never in a git checkout, where the files are UTF-8 on purpose.
+    $vb = if ((Test-Path $varsInc) -and -not (Test-Path (Join-Path $skinDir '..\.git'))) { [System.IO.File]::ReadAllBytes($varsInc) } else { @() }
+    if ($vb.Length -ge 2 -and -not ($vb[0] -eq 0xFF -and $vb[1] -eq 0xFE)) {
+        Write-Log 'variables.inc not UTF-16: converting skin files and refreshing'
+        Convert-SkinToUtf16
+        & $rm !RefreshApp
+        exit 0
+    }
+
     $needFetch = $Force.IsPresent
     if (-not $needFetch) {
         if (-not $cached.lastCheckUtc) {
@@ -105,7 +130,7 @@ if ($Action -eq 'Check') {
                 }
                 $cached | ConvertTo-Json | Set-Content -Path $updateFile -Encoding UTF8
             }
-        } catch {}
+        } catch { Write-Log "Check failed: $($_.Exception.Message)" }
     }
 
     $isNewer = (Compare-SemVer $cached.latestVersion $currentVer) -gt 0
@@ -127,7 +152,7 @@ if ($Action -eq 'Apply') {
     & $rm '!Redraw' 'Slate\Clock'
 
     # Backup user-customizable Variables keys from installed Variables.inc before overwriting
-    $preserveKeys = @('Latitude', 'Longitude', 'LocationName', 'UnitTemp', 'WorldCity1', 'WorldSub1', 'WorldTZ1', 'WorldCity2', 'WorldTZ2', 'WorldDST2', 'WorldDST1', 'WorldSub2', 'AccentColor', 'AccentFill', 'GPUTotalMB', 'VizBands', 'VizBarW', 'VizBarGap')
+    $preserveKeys = @('Latitude', 'Longitude', 'LocationName', 'UnitTemp', 'WorldCity1', 'WorldSub1', 'WorldTZ1', 'WorldCity2', 'WorldTZ2', 'WorldDST2', 'WorldDST1', 'WorldSub2', 'UnitWind', 'WorldClocks', 'CardsOn', 'CardsOff', 'Disk1', 'Disk2', 'Disk3', 'Disk4', 'PingHost', 'AqiScale', 'CountdownDate1', 'CountdownName1', 'CountdownDate2', 'CountdownName2', 'CountdownDate3', 'CountdownName3', 'ShortcutName1', 'ShortcutPath1', 'ShortcutName2', 'ShortcutPath2', 'ShortcutName3', 'ShortcutPath3', 'ShortcutName4', 'ShortcutPath4', 'ShortcutName5', 'ShortcutPath5', 'ShortcutName6', 'ShortcutPath6', 'AccentColor', 'AccentFill', 'GPUTotalMB', 'VizBands', 'VizBarW', 'VizBarGap')
     $userVars = @{}
     if (Test-Path $varsInc) {
         foreach ($line in [System.IO.File]::ReadAllLines($varsInc)) {
@@ -152,6 +177,7 @@ if ($Action -eq 'Apply') {
     } catch {}
 
     if (-not $zipUrl) {
+        Write-Log 'Apply: no download URL'
         Show-ClockFlash 'UPDATE FAILED'
         exit 1
     }
@@ -177,37 +203,40 @@ if ($Action -eq 'Apply') {
         }
 
         if ($extractedSlate) {
-            robocopy $extractedSlate.FullName $skinDir /MIR /NJH /NJS /NDL | Out-Null
+            # /R /W: a locked file must fail fast, not retry for days (robocopy default is 1,000,000 x 30 s)
+            robocopy $extractedSlate.FullName $skinDir /MIR /R:2 /W:1 /NJH /NJS /NDL /NFL | Out-Null
+            $rc = $LASTEXITCODE
 
-            # Restore user's personal variables into the new Variables.inc
-            if (Test-Path $varsInc -and $userVars.Count -gt 0) {
+            # Restore user's personal variables into the new Variables.inc (also after a partial copy)
+            if ((Test-Path $varsInc) -and $userVars.Count -gt 0) {
                 $vText = [System.IO.File]::ReadAllText($varsInc)
                 foreach ($k in $userVars.Keys) {
-                    $vText = [regex]::Replace($vText, "(?m)^$k=.*$", "$k=$($userVars[$k])")
+                    $line = "$k=$($userVars[$k])"
+                    $vText = [regex]::Replace($vText, "(?m)^$k=[^\r\n]*", [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $line })
                 }
                 [System.IO.File]::WriteAllText($varsInc, $vText, [System.Text.Encoding]::Unicode)
             }
 
-            # Convert all .ini and .inc to UTF-16 LE for Rainmeter 4.5+
-            Get-ChildItem $skinDir -Recurse -Include *.ini,*.inc | ForEach-Object {
-                $t = [System.IO.File]::ReadAllText($_.FullName)
-                [System.IO.File]::WriteAllText($_.FullName, $t, [System.Text.Encoding]::Unicode)
-            }
+            Convert-SkinToUtf16
+            if ($rc -ge 8) { throw "robocopy failed with exit code $rc" }
 
             $cached.latestVersion = $targetVer
             $cached.lastCheckUtc  = [DateTime]::UtcNow.ToString('o')
             $cached | ConvertTo-Json | Set-Content -Path $updateFile -Encoding UTF8
 
             Set-UpdateBadge $false $targetVer "Slate v$targetVer (Up to date)"
-            & $rm !RefreshApp
-            Start-Sleep -Milliseconds 1200
             Show-ClockFlash "UPDATED TO v$targetVer"
+            $refresh = $true
         } else {
+            Write-Log "Apply: no Slate folder in $zipUrl"
             Show-ClockFlash 'UPDATE ERR: ZIP'
         }
     } catch {
+        Write-Log "Apply failed: $($_.Exception.Message)"
         Show-ClockFlash 'UPDATE ERROR'
     } finally {
         Remove-Item -Path $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
     }
+    # Last: the refresh restarts the Clock, whose RunCommand then kills this script
+    if ($refresh) { & $rm !RefreshApp }
 }
