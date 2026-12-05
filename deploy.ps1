@@ -144,7 +144,7 @@ if ($ProfileName -eq 'Work' -and -not $NoActivate) {
 }
 
 # Which cards are on is layout state, like the window positions Rainmeter keeps: carry it over the copy
-$cardKeys = 'CardsOn', 'CardsOff', 'Disk1', 'Disk2', 'Disk3', 'Disk4'
+$cardKeys = 'CardsOn', 'CardsOff', 'Disk1', 'Disk2', 'Disk3', 'Disk4', 'ClockFormat'
 $dstVars = "$dst\@Resources\variables.inc"
 $keep = @{}
 if (Test-Path $dstVars) {

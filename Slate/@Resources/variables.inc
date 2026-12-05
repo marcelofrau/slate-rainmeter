@@ -28,6 +28,12 @@ WorldTZ2=-8
 WorldSub2=PT
 WorldDST2=1
 
+; --- Relogio ---
+; ClockFormat: 24 (14:05) ou 12 (2:05 PM) - janela de configuracoes > General
+ClockFormat=24
+TimeFormat24=%H:%M
+TimeFormat12=%#I:%M
+
 ; --- Cores (R,G,B,A - paleta Retro-Futurista / Cyber-Sage) ---
 AccentColor=110,185,172
 AccentFill=110,185,172,42

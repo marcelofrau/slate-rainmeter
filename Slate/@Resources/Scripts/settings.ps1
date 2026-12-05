@@ -307,6 +307,10 @@ for ($k = 0; $k -lt $presets.Count; $k++) {
     $b.Add_Click({ $tbHex.Text = $this.Tag })
 }
 
+New-Header 'CLOCK' 276
+New-Ctl Label 16 300 80 24 'Time' | Out-Null
+$cbClockFmt = New-ValueList 100 300 170 ([ordered]@{ '24' = '24-hour  (14:05)'; '12' = '12-hour  (2:05 PM)' }) $cur['ClockFormat']
+
 # ---------- Clocks: two world clocks ----------
 
 $script:page = $pages['Clocks']
@@ -540,7 +544,7 @@ function Select-Value($combo, [string]$value) {
 # Puts the saved values back into every control
 function Set-Controls($v) {
     $tbSearch.Text = ''; $tbName.Text = $v['LocationName']; $tbLat.Text = $v['Latitude']; $tbLon.Text = $v['Longitude']
-    Select-Value $cbTemp $v['UnitTemp']; Select-Value $cbWind $v['UnitWind']; Select-Value $cbClocks $v['WorldClocks']
+    Select-Value $cbTemp $v['UnitTemp']; Select-Value $cbWind $v['UnitWind']; Select-Value $cbClocks $v['WorldClocks']; Select-Value $cbClockFmt $v['ClockFormat']
     $rgb = ConvertTo-Rgb $v['AccentColor']
     if ($rgb) { $tbHex.Text = '#{0:X2}{1:X2}{2:X2}' -f $rgb[0], $rgb[1], $rgb[2] }
     for ($i = 1; $i -le 2; $i++) {
@@ -589,6 +593,7 @@ $btnApply.Add_Click({
         AccentColor = "$($c[0]),$($c[1]),$($c[2])"; AccentFill = "$($c[0]),$($c[1]),$($c[2]),$accAlpha"
         UnitTemp = $cbTemp.Tag[$cbTemp.SelectedIndex]; UnitWind = $cbWind.Tag[$cbWind.SelectedIndex]
         WorldClocks = $cbClocks.Tag[$cbClocks.SelectedIndex]
+        ClockFormat = $cbClockFmt.Tag[$cbClockFmt.SelectedIndex]
     }
     for ($i = 0; $i -lt 2; $i++) {
         $n = $i + 1; $r = $world[$i]
@@ -622,6 +627,7 @@ $btnApply.Add_Click({
             'Slate\Weather', 'Slate\WeatherDetails', 'Slate\SunMoon' | ForEach-Object { & $rm '!Refresh' $_ }
         }
         if ($changed | Where-Object { $_ -match '^World' }) { & $rm '!Refresh' 'Slate\WorldClock' }
+        if ($changed -contains 'ClockFormat') { 'Slate\Clock', 'Slate\DesktopClock', 'Slate\WorldClock' | ForEach-Object { & $rm '!Refresh' $_ } }
         foreach ($k in $changed | Where-Object { $_ -match '^Disk(\d)$' -and $old[$_] -and $new[$_] }) {
             & $rm '!Refresh' $(if ($k -eq 'Disk1') { 'Slate\Disk' } else { "Slate\$k" })
         }

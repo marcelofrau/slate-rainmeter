@@ -33,6 +33,14 @@ Edit it in any text editor, then right-click a skin → **Refresh skin** (or run
 | `WorldTZ1`, `WorldTZ2` | UTC offset in hours, standard time (`5.5`, `-8`). Use a dot as the decimal separator. |
 | `WorldDST1`, `WorldDST2` | `1` adds daylight saving. Rainmeter applies it with **your machine's** DST rules, so a zone whose DST dates differ from yours can be one hour off for a few weeks a year. |
 
+### Clock
+
+| Variable | Default | Notes |
+| :--- | :--- | :--- |
+| `ClockFormat` | `24` | `24` shows `14:05`, `12` shows `2:05 PM`. Applies to the big clock, the Clock card and the world clocks. |
+
+The time formats are `TimeFormat24` and `TimeFormat12` (Windows `strftime` codes, so `%#I` is the hour without a leading zero). The world clocks add AM/PM inline with their own `TimeFormat12`.
+
 ### Cards
 
 Easiest from **Slate settings… → Cards**. Card ids are folder names under `Slate` (list in `@Resources/Scripts/cards.psd1`).
@@ -95,4 +103,4 @@ Colors are `R,G,B` (`R,G,B,A` for fills).
 
 ## What survives an update
 
-The in-app updater replaces the skin files, then restores these keys from your old `variables.inc`: `Latitude`, `Longitude`, `LocationName`, `UnitTemp`, `UnitWind`, `WorldClocks`, `CardsOn`, `CardsOff`, `Disk1`..`Disk4`, the extra-card keys above, `WorldCity1/2`, `WorldSub1/2`, `WorldTZ1/2`, `WorldDST1/2`, `AccentColor`, `AccentFill`, `GPUTotalMB`, `VizBands`, `VizBarW`, `VizBarGap`. Other edits to `variables.inc` (colors, fonts, other visualizer values) are overwritten, so keep a copy if you changed them. Running `deploy.ps1` from the repo overwrites the file, except the card choices (`CardsOn`, `CardsOff`, `Disk1`..`Disk4`), which it keeps like the window positions. `deploy.ps1 -ProfileName Work` also turns all Work cards on.
+The in-app updater replaces the skin files, then restores these keys from your old `variables.inc`: `Latitude`, `Longitude`, `LocationName`, `UnitTemp`, `UnitWind`, `WorldClocks`, `CardsOn`, `CardsOff`, `Disk1`..`Disk4`, the extra-card keys above, `WorldCity1/2`, `WorldSub1/2`, `WorldTZ1/2`, `WorldDST1/2`, `ClockFormat`, `AccentColor`, `AccentFill`, `GPUTotalMB`, `VizBands`, `VizBarW`, `VizBarGap`. Other edits to `variables.inc` (colors, fonts, other visualizer values) are overwritten, so keep a copy if you changed them. Running `deploy.ps1` from the repo overwrites the file, except the card choices (`CardsOn`, `CardsOff`, `Disk1`..`Disk4`), which it keeps like the window positions. `deploy.ps1 -ProfileName Work` also turns all Work cards on.

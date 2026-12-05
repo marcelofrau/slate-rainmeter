@@ -117,6 +117,7 @@ Every card's right-click menu has **Slate settings…** and **Lock / unlock layo
 | **World clocks** | One city with a globe, or two side by side, each with a city, a short label, a UTC offset (`5.5`, `-8` or `+5:30`) and an optional daylight-saving flag. **Find zone** fills them in from a city name. |
 | **Accent color** | Click a swatch, or type any `#RRGGBB`, `#RGB` or `R,G,B`. The preview square shows the result before you apply it. |
 | **Units** | Temperature (°C / °F) and wind speed (km/h, mph, m/s, knots). **Auto** (the default) follows the *Measurement system* of your Windows region: U.S. gives °F and mph, metric gives °C and km/h. |
+| **Clock** | 24-hour or 12-hour time, on the big clock, the Clock card and the world clocks. |
 
 Press **Apply**: only the skins affected by what changed are refreshed (an accent change refreshes the whole suite). Values are stored in `Slate/@Resources/variables.inc` and survive in-app updates. The window exists only while it is open, so it costs nothing the rest of the time. Details and all variables: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 

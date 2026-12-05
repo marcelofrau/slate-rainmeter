@@ -2,6 +2,14 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+- **12-hour clock** (settings window → General → Clock, or `ClockFormat=12`). The big clock and the Clock card show a small AM/PM badge; the world clocks show it inline.
+
+### Fixed
+- **GPU card stayed at 0% with an NVIDIA card.** Rainmeter's Lua could not run `nvidia-smi`, so every reading failed. The card now runs it through a Rainmeter `RunCommand` measure and keeps the last good value when one reading fails.
+
 ## 3.2.0
 
 ### Added
