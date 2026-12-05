@@ -154,7 +154,7 @@ Meter=Shape
 X=60
 Y=27
 Shape=Rectangle 0,0.5,180,1,0.5,0.5 | StrokeWidth 0 | Fill Color #BarTrack#
-Shape2=Rectangle 0,0,(180 * Clamp([MeasureDiskSpacePercent],0,100) / 100),2,1,1 | StrokeWidth 0 | Fill Color #AccentColor#,255
+Shape2=Rectangle 0,0,(180 * Clamp([MeasureDiskSpacePercent],0,100) / 100),2,1,1 | StrokeWidth 0 | Fill Color #AccentDisk#,255
 DynamicVariables=1
 
 [MeterReadVal]
@@ -170,7 +170,7 @@ AutoScale=1
 NumOfDecimals=1
 Text=R %1B/s
 InlinePattern=^R
-InlineSetting=Color | #AccentColor#,255
+InlineSetting=Color | #AccentDisk#,255
 
 [MeterWriteVal]
 Meter=String
@@ -210,7 +210,7 @@ X=0
 Y=54
 W=128
 H=64
-PrimaryColor=#AccentFill#
+PrimaryColor=#AccentDiskFill#
 AntiAlias=1
 TransformationMatrix=2;0;0;1;0;0
 
@@ -222,7 +222,7 @@ X=0
 Y=54
 W=128
 H=64
-LineColor=#AccentColor#,255
+LineColor=#AccentDisk#,255
 LineWidth=1
 AntiAlias=1
 TransformationMatrix=2;0;0;1;0;0

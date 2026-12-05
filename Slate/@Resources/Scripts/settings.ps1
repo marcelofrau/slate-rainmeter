@@ -358,7 +358,7 @@ $cardsOn = Get-VarList 'CardsOn'
 $cardsOff = Get-VarList 'CardsOff'
 
 New-Header 'CARDS  (a card that is off costs nothing)' 10
-$lv = New-Ctl ListView 16 34 468 300 ''
+$lv = New-Ctl ListView 16 34 468 244 ''
 $lv.View = 'Details'; $lv.CheckBoxes = $true; $lv.FullRowSelect = $true; $lv.HeaderStyle = 'Nonclickable'
 $lv.BackColor = $fieldBg; $lv.ForeColor = $fg; $lv.BorderStyle = 'FixedSingle'
 $lv.Columns.Add('Card', (Scale 170)) | Out-Null
@@ -373,6 +373,33 @@ foreach ($d in $catalog | Where-Object { -not $_.Drive }) {
     $lv.Items.Add($it) | Out-Null
 }
 $lv.Add_ItemCheck({ param($s, $e) if ($s.Items[$e.Index].Tag.Required) { $e.NewValue = 'Checked' } })
+
+New-Header 'CHART ACCENTS  (reset = follow global)' 288
+$accentVars = [ordered]@{ CPU = 'AccentCPU'; GPU = 'AccentGPU'; RAM = 'AccentRAM'; Disk = 'AccentDisk'; Network = 'AccentNet' }
+$accentButtons = [ordered]@{}
+function Resolve-Accent([string]$v) {
+    $rgb = ConvertTo-Rgb $v
+    if (-not $rgb) { $rgb = $accRgb }
+    $rgb
+}
+for ($i = 0; $i -lt $accentVars.Count; $i++) {
+    $name = @($accentVars.Keys)[$i]; $key = $accentVars[$name]
+    $x = 16 + $i * 94
+    New-Ctl Label $x 310 60 22 $name | Out-Null
+    $b = New-Ctl Button ($x + 50) 308 30 24 ''
+    $b.FlatAppearance.BorderColor = $dim; $b.Tag = $key
+    $rgb = Resolve-Accent $cur[$key]
+    $b.BackColor = [Drawing.Color]::FromArgb($rgb[0], $rgb[1], $rgb[2])
+    $tip.SetToolTip($b, "Choose $name chart color. Right-click to follow the global accent.")
+    $b.Add_Click({
+        $d = New-Object Windows.Forms.ColorDialog
+        $d.FullOpen = $true; $d.Color = $this.BackColor
+        if ($d.ShowDialog($form) -eq 'OK') { $this.BackColor = $d.Color; $this.Text = '•' }
+        $d.Dispose()
+    })
+    $b.Add_MouseUp({ param($s, $e) if ($e.Button -eq 'Right') { $s.BackColor = $accColor; $s.Text = '' } })
+    $accentButtons[$key] = $b
+}
 
 New-Header 'DISKS  (one card per drive)' 346
 $drives = [ordered]@{ '' = '(off)' }
@@ -532,7 +559,7 @@ $mark = New-Ctl Label 16 6 300 32 '◈  SLATE'
 $mark.Font = New-Object Drawing.Font('Segoe UI Semibold', 15, [Drawing.FontStyle]::Bold); $mark.ForeColor = $accColor
 $ver = New-Ctl Label 364 14 120 20 "v$($cur['SlateVersion'])"; $ver.TextAlign = 'MiddleRight'; $ver.ForeColor = $dim
 New-Ctl Label 16 40 468 20 'A retro-futuristic, low-footprint desktop dashboard for Rainmeter.' | Out-Null
-$tag2 = New-Ctl Label 16 58 468 20 'Frosted glass cards, live system telemetry, weather and calendar, and this settings window.'
+$tag2 = New-Ctl Label 16 58 468 20 'Frosted-glass cards, live telemetry, weather and calendar.'
 $tag2.ForeColor = $dim
 
 New-Header 'AUTHOR' 86
@@ -609,6 +636,11 @@ function Set-Controls($v) {
     Select-Value $cbTemp $v['UnitTemp']; Select-Value $cbWind $v['UnitWind']; Select-Value $cbClocks $v['WorldClocks']; Select-Value $cbClockFmt $v['ClockFormat']
     $rgb = ConvertTo-Rgb $v['AccentColor']
     if ($rgb) { $tbHex.Text = '#{0:X2}{1:X2}{2:X2}' -f $rgb[0], $rgb[1], $rgb[2] }
+    foreach ($k in $accentButtons.Keys) {
+        $a = Resolve-Accent $v[$k]
+        $accentButtons[$k].BackColor = [Drawing.Color]::FromArgb($a[0], $a[1], $a[2])
+        $accentButtons[$k].Text = if (([string]$v[$k]) -match '^#' -or -not (ConvertTo-Rgb $v[$k])) { '' } else { '•' }
+    }
     for ($i = 1; $i -le 2; $i++) {
         $r = $world[$i - 1]
         $r.City.Text = $v["WorldCity$i"]; $r.Label.Text = $v["WorldSub$i"]; $r.Off.Text = $v["WorldTZ$i"]; $r.Dst.Checked = $v["WorldDST$i"] -eq '1'
@@ -657,6 +689,17 @@ $btnApply.Add_Click({
         WorldClocks = $cbClocks.Tag[$cbClocks.SelectedIndex]
         ClockFormat = $cbClockFmt.Tag[$cbClockFmt.SelectedIndex]
     }
+    foreach ($key in $accentButtons.Keys) {
+        $b = $accentButtons[$key]
+        if ($b.Text -eq '•') {
+            $rgb = $b.BackColor
+            $new[$key] = "$($rgb.R),$($rgb.G),$($rgb.B)"
+            if ($key -ne 'AccentRAM') { $new["$key`Fill"] = "$($rgb.R),$($rgb.G),$($rgb.B),$accAlpha" }
+        } else {
+            $new[$key] = '#AccentColor#'
+            if ($key -ne 'AccentRAM') { $new["$key`Fill"] = '#AccentFill#' }
+        }
+    }
     for ($i = 0; $i -lt 2; $i++) {
         $n = $i + 1; $r = $world[$i]
         $label = $r.Label.Text.Trim(); if (-not $label) { $label = Format-UtcLabel $offs[$i] }
@@ -690,6 +733,13 @@ $btnApply.Add_Click({
         }
         if ($changed | Where-Object { $_ -match '^World' }) { & $rm '!Refresh' 'Slate\WorldClock' }
         if ($changed -contains 'ClockFormat') { 'Slate\Clock', 'Slate\DesktopClock', 'Slate\WorldClock' | ForEach-Object { & $rm '!Refresh' $_ } }
+        $accentRefresh = @()
+        if ($changed | Where-Object { $_ -match '^AccentCPU' }) { $accentRefresh += 'Slate\CPU' }
+        if ($changed | Where-Object { $_ -match '^AccentGPU' }) { $accentRefresh += 'Slate\GPU' }
+        if ($changed | Where-Object { $_ -match '^AccentRAM' }) { $accentRefresh += 'Slate\RAM' }
+        if ($changed | Where-Object { $_ -match '^AccentDisk' }) { $accentRefresh += 'Slate\Disk', 'Slate\Disk2', 'Slate\Disk3', 'Slate\Disk4' }
+        if ($changed | Where-Object { $_ -match '^AccentNet' }) { $accentRefresh += 'Slate\Network' }
+        $accentRefresh | Sort-Object -Unique | ForEach-Object { & $rm '!Refresh' $_ }
         foreach ($k in $changed | Where-Object { $_ -match '^Disk(\d)$' -and $old[$_] -and $new[$_] }) {
             & $rm '!Refresh' $(if ($k -eq 'Disk1') { 'Slate\Disk' } else { "Slate\$k" })
         }

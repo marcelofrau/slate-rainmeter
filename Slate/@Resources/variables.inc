@@ -37,6 +37,16 @@ TimeFormat12=%#I:%M
 ; --- Cores (R,G,B,A - paleta Retro-Futurista / Cyber-Sage) ---
 AccentColor=110,185,172
 AccentFill=110,185,172,42
+; Per-card chart accents. Defaults follow the global accent.
+AccentCPU=#AccentColor#
+AccentCPUFill=#AccentFill#
+AccentGPU=#AccentColor#
+AccentGPUFill=#AccentFill#
+AccentRAM=#AccentColor#
+AccentDisk=#AccentColor#
+AccentDiskFill=#AccentFill#
+AccentNet=#AccentColor#
+AccentNetFill=#AccentFill#
 CardColor=26,28,34,210
 CardStroke=255,255,255,9
 CardBevel=255,255,255,20

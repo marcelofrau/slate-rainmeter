@@ -70,6 +70,8 @@ Colors are `R,G,B` (`R,G,B,A` for fills).
 | :--- | :--- | :--- |
 | `AccentColor` | `110,185,172` | Highlights, bars, graph lines, icons, the visualizer. |
 | `AccentFill` | `110,185,172,42` | Soft accent backgrounds. Keep it equal to `AccentColor` plus an alpha. The settings window does this for you. |
+| `AccentCPU`, `AccentGPU`, `AccentRAM`, `AccentDisk`, `AccentNet` | `#AccentColor#` | Chart color per card. Use RGB values to override; `#AccentColor#` follows the global color. |
+| `AccentCPUFill`, `AccentGPUFill`, `AccentDiskFill`, `AccentNetFill` | `#AccentFill#` | Soft graph fills paired with the per-card RGB colors. |
 | `CardColor`, `CardStroke`, `CardBevel` | `26,28,34,210` … | Card background, border and top highlight. |
 | `GraphBorder`, `BarTrack` | | Graph frames and empty bar tracks. |
 | `TextPrimary`, `TextSecondary`, `TextFaint` | | Three text levels. |
