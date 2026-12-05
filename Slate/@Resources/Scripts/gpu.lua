@@ -5,7 +5,6 @@
 --          the English counter names fall back to fetch_gpu.ps1 (CIM, locale independent) automatically.
 -- The adapter name, VRAM size, vendor and LUID come from HKLM\SOFTWARE\Microsoft\DirectX (no admin needed).
 local NVSMI = 'C:\\Windows\\System32\\nvidia-smi.exe'
-local NVSMI_CMD = '"' .. NVSMI .. '" --query-gpu=name,utilization.gpu,memory.used,memory.total --format=csv,noheader,nounits 2>nul'
 
 local VENDORS = { [0x10DE] = 'NVIDIA', [0x1002] = 'AMD', [0x8086] = 'Intel' }
 
@@ -54,8 +53,8 @@ local function pickAdapter()
   return best
 end
 
-local function nvsmiQuery()
-  local line = run(NVSMI_CMD):match('[^\r\n]+')
+local function parseNvsmi(text)
+  local line = text:match('[^\r\n]+')
   if not line then return nil end
   local name, usage, used, total = line:match('^%s*([^,]+),%s*(%d+),%s*(%d+),%s*(%d+)%s*$')
   if not usage then return nil end
@@ -72,9 +71,12 @@ function Initialize()
   if hasNvsmi and (not adapter or vendor == 0x10DE) then
     backend = 'nvsmi'
     vendor = 0x10DE
+    SKIN:Bang('!EnableMeasure', 'MeasureGPUNvidia')
+    SKIN:Bang('!SetVariable', 'GPUPollAction', '[!CommandMeasure MeasureGPUNvidia "Run"]')
   else
     backend = 'perf'
     SKIN:Bang('!EnableMeasure', 'MeasureGPUPerf')
+    SKIN:Bang('!SetVariable', 'GPUPollAction', '[!CommandMeasure MeasureGPUPerf "Run"]')
     if adapter and adapter.luid then
       targetLuid = string.format('%08X_%08X', math.floor(adapter.luid / 4294967296), adapter.luid % 4294967296)
     end
@@ -87,19 +89,20 @@ function Initialize()
   SKIN:Bang('!SetVariable', 'GPUVRAMTotalBytes', string.format('%.0f', total))
 end
 
--- shortcut: spawning nvidia-smi costs a process per call, so query every 3rd tick (3 s) and reuse the last usage in between.
 function Update()
-  if backend ~= 'nvsmi' then return lastUsage end
-  tick = tick + 1
-  if (tick - 1) % 3 ~= 0 then return lastUsage end
-  local ok, name, usage, used, total = pcall(nvsmiQuery)
-  if not ok or not name then return 0 end
-  lastUsage = usage
+  return lastUsage
+end
 
+-- FinishAction of MeasureGPUNvidia.
+function ReadNvidia()
+  local text = SKIN:GetMeasure('MeasureGPUNvidia'):GetStringValue() or ''
+  local ok, name, usage, used, total = pcall(parseNvsmi, text)
+  if not ok or not name then return end
+  lastUsage = usage
   SKIN:Bang('!SetVariable', 'GPUName', name)
   SKIN:Bang('!SetVariable', 'GPUVRAMUsedBytes', string.format('%.0f', used * 1048576))
   SKIN:Bang('!SetVariable', 'GPUVRAMTotalBytes', string.format('%.0f', total * 1048576))
-  return usage
+  SKIN:Bang('!UpdateMeasure', 'MeasureGPU')
 end
 
 -- Parsers return { engine = {[luid] = {[engtype] = percent}}, mem = {[luid] = bytes}, count = n }.
@@ -188,6 +191,7 @@ function ReadPerf()
     perfSource = 'cim'
     SKIN:Bang('!DisableMeasure', 'MeasureGPUPerf')
     SKIN:Bang('!EnableMeasure', 'MeasureGPUCim')
+    SKIN:Bang('!SetVariable', 'GPUPollAction', '[!CommandMeasure MeasureGPUCim "Run"]')
     return
   end
   if sample.count > 0 then apply(sample) end
