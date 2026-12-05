@@ -400,12 +400,14 @@ for ($i = 0; $i -lt $accentVars.Count; $i++) {
         $d.Dispose()
     })
     $b.Add_MouseUp({ param($s, $e) if ($e.Button -eq 'Right') { $s.BackColor = $accColor; $s.Text = '' } })
-    $reset = New-Ctl Button ($x + 2) 332 38 18 'Global'
-    $reset.FlatAppearance.BorderSize = 0; $reset.BackColor = $bg; $reset.ForeColor = $dim
+    $reset = New-Ctl Button ($x + 2) 332 26 18 '↺'
+    $reset.FlatAppearance.BorderSize = 0; $reset.BackColor = $bg; $reset.ForeColor = $accColor
+    $tip.SetToolTip($reset, "Use global accent for $name")
     $reset.Tag = $b
     $reset.Add_Click({ $this.Tag.BackColor = $accColor; $this.Tag.Text = '' })
     $accentButtons[$key] = $b
-    $cb = New-Ctl CheckBox ($x + 42) 332 50 18 'Full'
+    $cbW = if ($name -eq 'Network') { 70 } else { 62 }
+    $cb = New-Ctl CheckBox ($x + 30) 332 $cbW 18 'Full'
     $tip.SetToolTip($cb, 'Show the full 128 px card with its history graph.')
     $modeKey = $cardModeVars[$name]
     $cb.Checked = ([string]$cur[$modeKey] -eq '1'); $cb.Tag = $modeKey
