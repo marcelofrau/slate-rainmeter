@@ -505,16 +505,78 @@ $lockTimer.Start()
 # ---------- About ----------
 
 $script:page = $pages['About']
-New-Header 'SLATE' 10
-New-Ctl Label 16 34 468 24 "Version $($cur['SlateVersion'])  ·  $($cur['SlateRepo'])" | Out-Null
-$btnCheck = New-Ctl Button 16 66 150 28 'Check for updates'
-$btnNotes = New-Ctl Button 174 66 150 28 'Release notes'
-$btnData = New-Ctl Button 332 66 152 28 'Open data folder'
+$repo = "https://github.com/$($cur['SlateRepo'])"
+$owner = ($cur['SlateRepo'] -split '/')[0]
+
+# Colored link that opens in the default browser
+function New-Link([int]$x, [int]$y, [int]$w, [string]$text, [string]$url, [switch]$Bold) {
+    $l = New-Ctl LinkLabel $x $y $w 20 $text
+    $l.LinkArea = New-Object Windows.Forms.LinkArea(0, $text.Length)
+    $l.LinkColor = $accColor; $l.ActiveLinkColor = $accColor; $l.VisitedLinkColor = $accColor; $l.LinkBehavior = 'HoverUnderline'
+    $l.TextAlign = 'MiddleLeft'
+    if ($Bold) { $l.Font = New-Object Drawing.Font('Segoe UI Semibold', 9) }
+    $l.Tag = $url
+    $l.Add_Click({ Start-Process $this.Tag })
+    $l
+}
+
+function New-CreditLink([int]$x, [int]$y, [int]$w, [string]$text, [string]$url) {
+    $b = New-Ctl Button $x $y $w 22 $text
+    $b.FlatAppearance.BorderSize = 0; $b.BackColor = $bg; $b.ForeColor = $accColor; $b.TextAlign = 'MiddleLeft'
+    $b.Tag = $url
+    $b.Add_Click({ Start-Process $this.Tag })
+    $b
+}
+
+$mark = New-Ctl Label 16 6 300 32 '◈  SLATE'
+$mark.Font = New-Object Drawing.Font('Segoe UI Semibold', 15, [Drawing.FontStyle]::Bold); $mark.ForeColor = $accColor
+$ver = New-Ctl Label 364 14 120 20 "v$($cur['SlateVersion'])"; $ver.TextAlign = 'MiddleRight'; $ver.ForeColor = $dim
+New-Ctl Label 16 40 468 20 'A retro-futuristic, low-footprint desktop dashboard for Rainmeter.' | Out-Null
+$tag2 = New-Ctl Label 16 58 468 20 'Frosted glass cards, live system telemetry, weather and calendar, and this settings window.'
+$tag2.ForeColor = $dim
+
+New-Header 'AUTHOR' 86
+New-Ctl Label 16 108 76 20 'Created by' | Out-Null
+New-Link 92 108 170 'Marcelo Frau' "https://github.com/$owner" -Bold | Out-Null
+New-Link 262 108 222 "@$owner on GitHub" "https://github.com/$owner" | Out-Null
+
+New-Header 'PROJECT' 138
+$btnRepo = New-Ctl Button 16 160 112 28 'Repository'
+$btnReleases = New-Ctl Button 136 160 112 28 'Releases'
+$btnIssues = New-Ctl Button 256 160 112 28 'Report an issue'
+$btnLicense = New-Ctl Button 376 160 108 28 'License'
+$btnRepo.Add_Click({ Start-Process $repo })
+$btnReleases.Add_Click({ Start-Process "$repo/releases" })
+$btnIssues.Add_Click({ Start-Process "$repo/issues" })
+$btnLicense.Add_Click({ Start-Process "$repo/blob/main/LICENSE" })
+$tip.SetToolTip($btnIssues, 'Bugs and ideas are welcome. Please add the Rainmeter log (About dialog > Log).')
+$tip.SetToolTip($btnLicense, 'Slate is free and open source under the GNU General Public License v3.0.')
+
+New-Header 'UPDATES' 198
+$btnCheck = New-Ctl Button 16 220 152 28 'Check for updates'
+$btnNotes = New-Ctl Button 176 220 152 28 'Release notes'
+$btnData = New-Ctl Button 336 220 148 28 'Open data folder'
 $btnCheck.Add_Click({ Start-SlateScript 'updater.ps1' '-Action Check -Force'; $status.Text = 'Checking... the clock card shows the result.' })
 $btnNotes.Add_Click({ Start-SlateScript 'updater.ps1' '-Action OpenNotes' })
 $btnData.Add_Click({ Start-Process explorer.exe (Join-Path $env:APPDATA 'Rainmeter\SlateWork') })
-$about = New-Ctl Label 16 110 468 80 ("This window runs only while it is open. Settings live in @Resources\variables.inc and survive updates. " +
-    'Positions are saved per monitor arrangement when you lock the layout. Update problems are logged in the data folder (update.log).')
+
+New-Header 'CREDITS' 258
+$credits = @(
+    'Rainmeter · Desktop customization engine',
+    'QuantoFlx · Card layout, icons and weather art by Steve Hsu (CC BY-NC-SA 4.0)',
+    'Open-Meteo · Weather, sun times and city lookup',
+    'Nager.Date · Public holidays on the calendar',
+    'Oxanium + Geist Mono · Fonts under SIL Open Font License'
+)
+$rowY = 280
+foreach ($text in $credits) {
+    $t = New-Ctl Label 16 $rowY 468 20 $text
+    $t.AutoEllipsis = $true; $t.ForeColor = $dim
+    $rowY += 21
+}
+
+$about = New-Ctl Label 16 384 468 48 ('Free and open source under the GNU General Public License v3.0. Settings live in @Resources\variables.inc and survive updates. ' +
+    'Card positions are saved per monitor arrangement when you lock the layout. Update problems are logged in the data folder (update.log).')
 $about.ForeColor = $dim; $about.TextAlign = 'TopLeft'
 
 # ---------- Apply / close ----------
