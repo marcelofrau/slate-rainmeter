@@ -31,16 +31,22 @@ $vText = [System.IO.File]::ReadAllText($varsInc)
 $vText = [regex]::Replace($vText, '(?m)^SlateVersion=.*$', "SlateVersion=$Version")
 [System.IO.File]::WriteAllText($varsInc, $vText, [System.Text.UTF8Encoding]::new($false))
 
-# 3. Update Version= across all 25 skin .ini files
+# 3. Update every skin .ini, including skins that do not yet have Metadata
+$skinCount = 0
 Get-ChildItem (Join-Path $PSScriptRoot 'Slate') -Recurse -Filter *.ini | ForEach-Object {
     $t = [System.IO.File]::ReadAllText($_.FullName)
     if ($t -match '(?m)^Version=') {
         $t = [regex]::Replace($t, '(?m)^Version=.*$', "Version=$Version")
-        [System.IO.File]::WriteAllText($_.FullName, $t, [System.Text.UTF8Encoding]::new($false))
+    } elseif ($t -match '(?m)^\[Metadata\]$') {
+        $t = [regex]::Replace($t, '(?m)^(\[Metadata\]\r?\n)', "`$1Version=$Version`n", 1)
+    } else {
+        $t = "[Metadata]`nName=$($_.BaseName)`nAuthor=Slate Contributors`nVersion=$Version`n`n$t"
     }
+    [System.IO.File]::WriteAllText($_.FullName, $t, [System.Text.UTF8Encoding]::new($false))
+    $skinCount++
 }
 
-Write-Host "Synchronized version v$Version across VERSION, Variables.inc, and all 25 skins."
+Write-Host "Synchronized version v$Version across VERSION, Variables.inc, and $skinCount skins."
 
 if ($Push) {
     git add VERSION Slate

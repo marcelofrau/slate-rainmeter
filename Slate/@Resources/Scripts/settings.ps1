@@ -387,8 +387,8 @@ function Resolve-Accent([string]$v) {
 for ($i = 0; $i -lt $accentVars.Count; $i++) {
     $name = @($accentVars.Keys)[$i]; $key = $accentVars[$name]
     $x = 16 + $i * 94
-    New-Ctl Label $x 310 60 22 $name | Out-Null
-    $b = New-Ctl Button ($x + 50) 308 30 24 ''
+    New-Ctl Label $x 310 48 22 $name | Out-Null
+    $b = New-Ctl Button ($x + 46) 308 30 24 ''
     $b.FlatAppearance.BorderColor = $dim; $b.Tag = $key
     $rgb = Resolve-Accent $cur[$key]
     $b.BackColor = [Drawing.Color]::FromArgb($rgb[0], $rgb[1], $rgb[2])
@@ -400,8 +400,13 @@ for ($i = 0; $i -lt $accentVars.Count; $i++) {
         $d.Dispose()
     })
     $b.Add_MouseUp({ param($s, $e) if ($e.Button -eq 'Right') { $s.BackColor = $accColor; $s.Text = '' } })
+    $reset = New-Ctl Button ($x + 2) 332 38 18 'Global'
+    $reset.FlatAppearance.BorderSize = 0; $reset.BackColor = $bg; $reset.ForeColor = $dim
+    $reset.Tag = $b
+    $reset.Add_Click({ $this.Tag.BackColor = $accColor; $this.Tag.Text = '' })
     $accentButtons[$key] = $b
-    $cb = New-Ctl CheckBox ($x + 2) 332 78 18 'Full graph'
+    $cb = New-Ctl CheckBox ($x + 42) 332 50 18 'Full'
+    $tip.SetToolTip($cb, 'Show the full 128 px card with its history graph.')
     $modeKey = $cardModeVars[$name]
     $cb.Checked = ([string]$cur[$modeKey] -eq '1'); $cb.Tag = $modeKey
     $cardModeChecks[$modeKey] = $cb

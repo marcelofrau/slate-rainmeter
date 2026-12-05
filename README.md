@@ -107,12 +107,12 @@ Right-click the **big clock** (or the small clock card) and choose **Slate setti
 
 <p align="center"><img src="docs/images/settings.png" alt="Slate settings window" width="440"></p>
 
-Every card's right-click menu has **Slate settings…** and **Lock / unlock layout**. The window has five pages: **General** (location, units, accent color), **Clocks** (world clocks), **Cards** (which cards are on, disk drives), **Layout** (lock / unlock, realign, save, reset) and **About** (version, updates).
+Every card's right-click menu has **Slate settings…** and **Lock / unlock layout**. The window has six pages: **General** (location, units, accent color, 12/24-hour clock), **Clocks** (world clocks), **Cards** (cards, disk drives, per-card colors and graph modes), **Extras**, **Layout** and **About** (author, project links, credits and updates).
 
 | Section | What you can set |
 | :--- | :--- |
 | **Location** | Type a city and press **Find**. Slate looks it up (Open-Meteo geocoding), lets you pick when several places match, and fills in the name, latitude and longitude used by the weather, details and sun/moon cards. |
-| **Cards** | Tick the cards you want; a card that is off is deactivated and costs nothing. Work cards are off by default. Up to four **Disk** cards, one drive each. |
+| **Cards** | Tick the cards you want; a card that is off is deactivated and costs nothing. Work cards are off by default. Up to four **Disk** cards, one drive each. Set independent accents and switch CPU / GPU / RAM / Disk / Network between 64 px slim and 128 px full graph modes. |
 | **Layout** | **Unlock to drag** gives the cards an accent border; **Lock and save positions** snaps and saves them. Realign, Save positions and Reset to default are here too. |
 | **World clocks** | One city with a globe, or two side by side, each with a city, a short label, a UTC offset (`5.5`, `-8` or `+5:30`) and an optional daylight-saving flag. **Find zone** fills them in from a city name. |
 | **Accent color** | Click a swatch, or type any `#RRGGBB`, `#RGB` or `R,G,B`. The preview square shows the result before you apply it. |
@@ -134,17 +134,17 @@ Press **Apply**: only the skins affected by what changed are refreshed (an accen
 | :--- | :---: | :--- |
 | **DesktopClock** | `760×240` | Large frameless clock, date bar and rotating sci-fi quotes with a terminal typewriter effect. Right-click for layout actions and settings. |
 | **Visualizer** | dynamic | Draggable spectrum bar with peak hold. Right-click for column presets (`16 / 24 / 32 / 48 / 64`). Sleeps when nothing is playing. |
-| **Clock** | `256×128` | 24 h time, UTC offset badge and date. Also hosts the lock / realign button and the update pill. |
+| **Clock** | `256×128` | 12 h or 24 h time, UTC offset badge and date. Also hosts the lock / realign button and the update pill. |
 | **WorldClock** | `256×64` | One city with a globe, or two side by side. |
 | **Weather** | `256×128` | Condition icon, temperature, feels-like and the day's min/max range. |
 | **WeatherDetails** | `256×64` | Wind (with direction), humidity and UV index. |
 | **SunMoon** | `256×64` | Moon phase icon and name, illumination, sunrise/sunset and the sun's position on its arc. |
 | **Calendar** | `256×264` | Monthly calendar with arrow and scroll-wheel navigation and public-holiday markers with tooltips. |
-| **CPU** | `256×128` | Model, utilization, clock speed and a scrolling graph. |
-| **RAM** | `256×64` | Used / total and a progress bar. |
-| **GPU** | `256×128` | GPU model (NVIDIA, AMD or Intel), utilization, VRAM and a scrolling graph. |
-| **Disk** | `256×128` | Used / total space, read/write throughput and an activity graph for one drive. Up to four Disk cards (settings → Cards). |
-| **Network** | `256×128` | Active adapter, connectivity, live up/down rate and two history graphs. |
+| **CPU** | `256×64–128` | Model, utilization and clock speed, with optional scrolling graph. |
+| **RAM** | `256×64–128` | Used / total, with a progress bar in slim mode or an optional history graph in full mode. |
+| **GPU** | `256×64–128` | GPU model (NVIDIA, AMD or Intel), utilization and VRAM, with optional scrolling graph. |
+| **Disk** | `256×64–128` | Used / total space and read/write throughput for one drive, with optional activity graph. Up to four Disk cards. |
+| **Network** | `256×64–128` | Active adapter, connectivity and live up/down rate, with optional history graphs. |
 | **Media** | `256×64` | Now Playing controls (previous / play-pause / next, progress). Shows system uptime when idle. |
 | **Volume** | `256×64` | Master volume slider; scroll to change, click the icon to mute. |
 
@@ -199,6 +199,7 @@ Slate positions its own cards. It handles the awkward parts of multi-monitor des
 - **Mixed DPI done right.** Rainmeter positions skins in each monitor's *scaled* units. Slate computes positions in those units, so a 4K screen at 150% next to a 100% panel lines up instead of stacking cards on top of each other.
 - **Always reachable.** Right-click the big clock for **Realign widgets**, **Save current positions**, **Reset to smart default** and **Lock / unlock dragging**. The small clock card has the same actions as icons.
 - **Per-arrangement memory.** Saved positions are stored per monitor arrangement, so your docked and undocked layouts do not fight each other.
+- **Mode-aware packing.** Changing a chart card from 64 px slim to 128 px full (or back) recalculates the column and closes the gaps automatically.
 
 Details, including how positions are calculated: [docs/LAYOUT.md](docs/LAYOUT.md).
 

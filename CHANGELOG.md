@@ -2,7 +2,7 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 3.3.0
 
 ### Added
 - **12-hour clock** (settings window → General → Clock, or `ClockFormat=12`). The big clock and the Clock card show a small AM/PM badge; the world clocks show it inline.
@@ -11,6 +11,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - **GPU card stayed at 0% with an NVIDIA card.** Rainmeter's Lua could not run `nvidia-smi`, so every reading failed. The card now runs it through a Rainmeter `RunCommand` measure and keeps the last good value when one reading fails.
+- **Monitor detector logged an error every 15 seconds** because `#NUMOFMONITORS#` is not a Rainmeter built-in variable. The topology signature now uses documented virtual-screen and work-area variables.
 
 ## 3.2.0
 
