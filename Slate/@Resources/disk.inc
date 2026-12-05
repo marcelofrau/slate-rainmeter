@@ -8,7 +8,7 @@ DefaultAlwaysOnTop=-2
 Update=1000
 AccurateText=1
 SkinWidth=256
-SkinHeight=128
+SkinHeight=(64 + 64 * #CardModeDisk#)
 BackgroundMode=2
 SolidColor=0,0,0,1
 
@@ -121,6 +121,12 @@ Formula=((MeasureLoop + 2) % 240)
 [MeterCard]
 Meter=Shape
 MeterStyle=Card4x2Style
+Hidden=(1 - #CardModeDisk#)
+
+[MeterCardSlim]
+Meter=Shape
+MeterStyle=Card4x1Style
+Hidden=#CardModeDisk#
 
 [MeterIcon]
 Meter=Image
@@ -189,10 +195,12 @@ InlineSetting=Color | #TextFaint#
 ; --- Graph Zone (236x64 at X=10, Y=54) ---
 [MeterGraphZone]
 Meter=Shape
+Hidden=(1 - #CardModeDisk#)
 Shape=Rectangle 10,54,236,64,4,4 | StrokeWidth 0 | Fill Color 255,255,255,255
 
 [MeterGrid]
 Meter=Image
+Hidden=(1 - #CardModeDisk#)
 Container=MeterGraphZone
 ImageName=#@#Images\MonoGrid_480x64_8x8.png
 X=(10 - [MeasureLoop])
@@ -204,6 +212,7 @@ DynamicVariables=1
 
 [MeterHist]
 Meter=Histogram
+Hidden=(1 - #CardModeDisk#)
 Container=MeterGraphZone
 MeasureName=MeasureDiskGraph
 X=0
@@ -216,6 +225,7 @@ TransformationMatrix=2;0;0;1;0;0
 
 [MeterLine]
 Meter=Line
+Hidden=(1 - #CardModeDisk#)
 Container=MeterGraphZone
 MeasureName=MeasureDiskGraph
 X=0
@@ -230,12 +240,14 @@ TransformStroke=Fixed
 
 [MeterGraphBorder]
 Meter=Shape
+Hidden=(1 - #CardModeDisk#)
 X=10
 Y=54
 Shape=Rectangle 0,0,236,64,4,4 | Fill Color 0,0,0,0 | StrokeWidth 1 | Stroke Color #GraphBorder#
 
 [MeterGraphTitle]
 Meter=String
+Hidden=(1 - #CardModeDisk#)
 Container=MeterGraphZone
 MeterStyle=GraphTitleStyle
 MeasureName=MeasureDiskActive
@@ -247,6 +259,7 @@ Text=Active %1%
 
 [MeterGraphPeak]
 Meter=String
+Hidden=(1 - #CardModeDisk#)
 Container=MeterGraphZone
 MeterStyle=GraphPeakStyle
 MeasureName=MeasureDiskPeak

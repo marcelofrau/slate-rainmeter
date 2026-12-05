@@ -133,13 +133,14 @@ function Get-Cards {
               elseif ($d.Drive) { [bool]$vars[$d.Drive] }
               elseif ($d.On) { $cardsOff -notcontains $d.Id }
               else { $cardsOn -contains $d.Id }
-        [pscustomobject]@{ id = $d.Id; c = "Slate\$($d.Id)"; i = $d.Ini; col = $d.Col; group = $d.Group; w = $d.W; h = $d.H; on = $on
-                           default = [bool]$d.On; fixed = [bool]($d.Required -or $d.Drive) }
+        $height = if ($d.Mode) { if ([string]$vars[$d.Mode] -eq '1') { $d.HFull } else { $d.HSlim } } else { $d.H }
+        [pscustomobject]@{ id = $d.Id; c = "Slate\$($d.Id)"; i = $d.Ini; col = $d.Col; group = $d.Group; w = $d.W; h = $height; on = $on
+                           mode = if ($d.Mode) { $vars[$d.Mode] } else { '' }; default = [bool]$d.On; fixed = [bool]($d.Required -or $d.Drive) }
     })
 }
 $allCards = Get-Cards
 # Which cards are on: Watch realigns when this changes (settings window, update)
-$cardsKey = (@($allCards | Where-Object on | ForEach-Object c) -join ',')
+$cardsKey = (@($allCards | Where-Object on | ForEach-Object { "$($_.c):$($_.mode)" }) -join ',')
 
 $screens = Get-SlateMonitors
 $primary = $screens | Where-Object { $_.Primary } | Select-Object -First 1
@@ -320,7 +321,7 @@ if ($migrateCards) {
     }
     [IO.File]::WriteAllText($varsInc, $vt, $venc)
     $allCards = Get-Cards
-    $cardsKey = (@($allCards | Where-Object on | ForEach-Object c) -join ',')
+    $cardsKey = (@($allCards | Where-Object on | ForEach-Object { "$($_.c):$($_.mode)" }) -join ',')
     $state.lastCards = $cardsKey   # nothing to realign: the cards stay where they are
     Save-State
 }

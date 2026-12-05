@@ -377,6 +377,8 @@ $lv.Add_ItemCheck({ param($s, $e) if ($s.Items[$e.Index].Tag.Required) { $e.NewV
 New-Header 'CHART ACCENTS  (reset = follow global)' 288
 $accentVars = [ordered]@{ CPU = 'AccentCPU'; GPU = 'AccentGPU'; RAM = 'AccentRAM'; Disk = 'AccentDisk'; Network = 'AccentNet' }
 $accentButtons = [ordered]@{}
+$cardModeVars = [ordered]@{ CPU = 'CardModeCPU'; GPU = 'CardModeGPU'; RAM = 'CardModeRAM'; Disk = 'CardModeDisk'; Network = 'CardModeNet' }
+$cardModeChecks = [ordered]@{}
 function Resolve-Accent([string]$v) {
     $rgb = ConvertTo-Rgb $v
     if (-not $rgb) { $rgb = $accRgb }
@@ -399,9 +401,13 @@ for ($i = 0; $i -lt $accentVars.Count; $i++) {
     })
     $b.Add_MouseUp({ param($s, $e) if ($e.Button -eq 'Right') { $s.BackColor = $accColor; $s.Text = '' } })
     $accentButtons[$key] = $b
+    $cb = New-Ctl CheckBox ($x + 2) 332 78 18 'Full graph'
+    $modeKey = $cardModeVars[$name]
+    $cb.Checked = ([string]$cur[$modeKey] -eq '1'); $cb.Tag = $modeKey
+    $cardModeChecks[$modeKey] = $cb
 }
 
-New-Header 'DISKS  (one card per drive)' 346
+New-Header 'DISKS  (one card per drive)' 356
 $drives = [ordered]@{ '' = '(off)' }
 foreach ($dr in [IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady -and $_.DriveType -in 'Fixed', 'Removable', 'Network' }) {
     $label = if ($dr.VolumeLabel) { " $($dr.VolumeLabel)" } else { '' }
@@ -413,7 +419,7 @@ for ($n = 1; $n -le 4; $n++) {
     $v = [string]$cur["Disk$n"]
     if ($v -and -not $items.Contains($v)) { $items[$v] = "$v  (not connected)" }
     $x = if ($n % 2) { 16 } else { 258 }
-    $y = 370 + [Math]::Floor(($n - 1) / 2) * 32
+    $y = 380 + [Math]::Floor(($n - 1) / 2) * 32
     New-Ctl Label $x $y 50 24 "Disk $n" | Out-Null
     $diskLists += New-ValueList ($x + 54) $y 172 $items $v
 }
@@ -641,6 +647,7 @@ function Set-Controls($v) {
         $accentButtons[$k].BackColor = [Drawing.Color]::FromArgb($a[0], $a[1], $a[2])
         $accentButtons[$k].Text = if (([string]$v[$k]) -match '^#' -or -not (ConvertTo-Rgb $v[$k])) { '' } else { '•' }
     }
+    foreach ($k in $cardModeChecks.Keys) { $cardModeChecks[$k].Checked = ([string]$v[$k] -eq '1') }
     for ($i = 1; $i -le 2; $i++) {
         $r = $world[$i - 1]
         $r.City.Text = $v["WorldCity$i"]; $r.Label.Text = $v["WorldSub$i"]; $r.Off.Text = $v["WorldTZ$i"]; $r.Dst.Checked = $v["WorldDST$i"] -eq '1'
@@ -689,6 +696,7 @@ $btnApply.Add_Click({
         WorldClocks = $cbClocks.Tag[$cbClocks.SelectedIndex]
         ClockFormat = $cbClockFmt.Tag[$cbClockFmt.SelectedIndex]
     }
+    foreach ($key in $cardModeChecks.Keys) { $new[$key] = if ($cardModeChecks[$key].Checked) { '1' } else { '0' } }
     foreach ($key in $accentButtons.Keys) {
         $b = $accentButtons[$key]
         if ($b.Text -eq '•') {
@@ -733,6 +741,13 @@ $btnApply.Add_Click({
         }
         if ($changed | Where-Object { $_ -match '^World' }) { & $rm '!Refresh' 'Slate\WorldClock' }
         if ($changed -contains 'ClockFormat') { 'Slate\Clock', 'Slate\DesktopClock', 'Slate\WorldClock' | ForEach-Object { & $rm '!Refresh' $_ } }
+        $modeRefresh = @()
+        if ($changed -contains 'CardModeCPU') { $modeRefresh += 'Slate\CPU' }
+        if ($changed -contains 'CardModeGPU') { $modeRefresh += 'Slate\GPU' }
+        if ($changed -contains 'CardModeRAM') { $modeRefresh += 'Slate\RAM' }
+        if ($changed -contains 'CardModeDisk') { $modeRefresh += 'Slate\Disk', 'Slate\Disk2', 'Slate\Disk3', 'Slate\Disk4' }
+        if ($changed -contains 'CardModeNet') { $modeRefresh += 'Slate\Network' }
+        $modeRefresh | Sort-Object -Unique | ForEach-Object { & $rm '!Refresh' $_ }
         $accentRefresh = @()
         if ($changed | Where-Object { $_ -match '^AccentCPU' }) { $accentRefresh += 'Slate\CPU' }
         if ($changed | Where-Object { $_ -match '^AccentGPU' }) { $accentRefresh += 'Slate\GPU' }
@@ -746,7 +761,8 @@ $btnApply.Add_Click({
         foreach ($m in @{ PingHost = 'Ping'; AqiScale = 'AirQuality'; Countdown = 'Countdown'; Shortcut = 'Launcher' }.GetEnumerator()) {
             if ($changed | Where-Object { $_ -like "$($m.Key)*" }) { & $rm '!Refresh' "Slate\$($m.Value)" }
         }
-        if ($layoutChanged) { Start-SlateScript 'relayout.ps1' '-Action Watch' }
+        if ($modeRefresh.Count) { Start-SlateScript 'relayout.ps1' '-Action Realign -Force' }
+        elseif ($layoutChanged) { Start-SlateScript 'relayout.ps1' '-Action Watch' }
     }
     $status.Text = "Applied ($($changed.Count) changed)."
 })

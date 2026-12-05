@@ -1,6 +1,7 @@
 # Slate card catalog: read by relayout.ps1 (placement) and settings.ps1 (Cards page).
 # Id     = config under Slate\ (folder), Ini = skin file. W/H = size in Rainmeter units.
 # Col    = home column: 'left' (desktop clock area), 1 / 2 (main columns), 'extra' (columns grown to the left of 1).
+# Mode   = numeric variable in variables.inc (0=slim, 1=full); HFull / HSlim replace H while Mode is present.
 #          Work cards use columns 1..3 of the secondary monitor (the 'extra' column when there is only one).
 # On     = enabled by default. Users change that with CardsOn / CardsOff in variables.inc (settings window).
 # Drive  = disk card: enabled while that variable in variables.inc holds a drive letter.
@@ -16,16 +17,16 @@
         @{ Id = 'WeatherDetails';    Ini = 'WeatherDetails.ini'; Name = 'Wind / humidity / UV'; Group = 'Home'; Col = 1;    W = 256; H = 64;  On = $true;  Cost = 'web, every 15 min' }
         @{ Id = 'SunMoon';           Ini = 'SunMoon.ini';        Name = 'Sun and moon';      Group = 'Home'; Col = 1;       W = 256; H = 64;  On = $true;  Cost = 'web, every hour' }
         @{ Id = 'Calendar';          Ini = 'Calendar.ini';       Name = 'Calendar';          Group = 'Home'; Col = 1;       W = 256; H = 264; On = $true;  Cost = 'every minute' }
-        @{ Id = 'CPU';               Ini = 'CPU.ini';            Name = 'CPU';               Group = 'Home'; Col = 2;       W = 256; H = 128; On = $true;  Cost = 'every second' }
-        @{ Id = 'RAM';               Ini = 'RAM.ini';            Name = 'Memory';            Group = 'Home'; Col = 2;       W = 256; H = 64;  On = $true;  Cost = 'every 3 s' }
-        @{ Id = 'GPU';               Ini = 'GPU.ini';            Name = 'GPU';               Group = 'Home'; Col = 2;       W = 256; H = 128; On = $true;  Cost = 'every second' }
-        @{ Id = 'Disk';              Ini = 'Disk.ini';           Name = 'Disk 1';            Group = 'Home'; Col = 2;       W = 256; H = 128; Drive = 'Disk1'; Cost = 'every second' }
-        @{ Id = 'Network';           Ini = 'Network.ini';        Name = 'Network';           Group = 'Home'; Col = 2;       W = 256; H = 128; On = $true;  Cost = 'every second' }
+        @{ Id = 'CPU';               Ini = 'CPU.ini';            Name = 'CPU';               Group = 'Home'; Col = 2;       W = 256; H = 128; HFull = 128; HSlim = 64; Mode = 'CardModeCPU'; On = $true; Cost = 'every second' }
+        @{ Id = 'RAM';               Ini = 'RAM.ini';            Name = 'Memory';            Group = 'Home'; Col = 2;       W = 256; H = 64;  HFull = 128; HSlim = 64; Mode = 'CardModeRAM'; On = $true; Cost = 'every 3 s' }
+        @{ Id = 'GPU';               Ini = 'GPU.ini';            Name = 'GPU';               Group = 'Home'; Col = 2;       W = 256; H = 128; HFull = 128; HSlim = 64; Mode = 'CardModeGPU'; On = $true; Cost = 'every second' }
+        @{ Id = 'Disk';              Ini = 'Disk.ini';           Name = 'Disk 1';            Group = 'Home'; Col = 2;       W = 256; H = 128; HFull = 128; HSlim = 64; Mode = 'CardModeDisk'; Drive = 'Disk1'; Cost = 'every second' }
+        @{ Id = 'Network';           Ini = 'Network.ini';        Name = 'Network';           Group = 'Home'; Col = 2;       W = 256; H = 128; HFull = 128; HSlim = 64; Mode = 'CardModeNet'; On = $true; Cost = 'every second' }
         @{ Id = 'Media';             Ini = 'Media.ini';          Name = 'Now playing';       Group = 'Home'; Col = 2;       W = 256; H = 64;  On = $true;  Cost = 'every second' }
         @{ Id = 'Volume';            Ini = 'Volume.ini';         Name = 'Volume';            Group = 'Home'; Col = 2;       W = 256; H = 64;  On = $true;  Cost = 'every 2 s' }
-        @{ Id = 'Disk2';             Ini = 'Disk2.ini';          Name = 'Disk 2';            Group = 'Home'; Col = 'extra'; W = 256; H = 128; Drive = 'Disk2'; Cost = 'every second' }
-        @{ Id = 'Disk3';             Ini = 'Disk3.ini';          Name = 'Disk 3';            Group = 'Home'; Col = 'extra'; W = 256; H = 128; Drive = 'Disk3'; Cost = 'every second' }
-        @{ Id = 'Disk4';             Ini = 'Disk4.ini';          Name = 'Disk 4';            Group = 'Home'; Col = 'extra'; W = 256; H = 128; Drive = 'Disk4'; Cost = 'every second' }
+        @{ Id = 'Disk2';             Ini = 'Disk2.ini';          Name = 'Disk 2';            Group = 'Home'; Col = 'extra'; W = 256; H = 128; HFull = 128; HSlim = 64; Mode = 'CardModeDisk'; Drive = 'Disk2'; Cost = 'every second' }
+        @{ Id = 'Disk3';             Ini = 'Disk3.ini';          Name = 'Disk 3';            Group = 'Home'; Col = 'extra'; W = 256; H = 128; HFull = 128; HSlim = 64; Mode = 'CardModeDisk'; Drive = 'Disk3'; Cost = 'every second' }
+        @{ Id = 'Disk4';             Ini = 'Disk4.ini';          Name = 'Disk 4';            Group = 'Home'; Col = 'extra'; W = 256; H = 128; HFull = 128; HSlim = 64; Mode = 'CardModeDisk'; Drive = 'Disk4'; Cost = 'every second' }
         @{ Id = 'Forecast';          Ini = 'Forecast.ini';       Name = '5-day forecast';    Group = 'Home'; Col = 'extra'; W = 256; H = 128; Cost = 'web, every hour' }
         @{ Id = 'AirQuality';        Ini = 'AirQuality.ini';     Name = 'Air quality / pollen'; Group = 'Home'; Col = 'extra'; W = 256; H = 64; Cost = 'web, every hour' }
         @{ Id = 'System';            Ini = 'System.ini';         Name = 'System / uptime';   Group = 'Home'; Col = 'extra'; W = 256; H = 64;  Cost = 'every minute' }

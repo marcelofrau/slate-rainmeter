@@ -65,6 +65,12 @@ FontClock=Oxanium Medium
 FontMono=Geist Mono Medium
 
 ; --- Cards (settings window > Cards). Ids are folder names under Slate (see Scripts\cards.psd1) ---
+; Card modes: 0=slim, 1=full. Defaults preserve each card's existing size.
+CardModeCPU=1
+CardModeGPU=1
+CardModeRAM=0
+CardModeDisk=1
+CardModeNet=1
 ; CardsOn: extra cards turned on (e.g. Work\Notes,Work\Battery). CardsOff: default cards turned off (e.g. Media)
 CardsOn=
 CardsOff=

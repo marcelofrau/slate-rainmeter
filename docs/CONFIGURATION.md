@@ -50,6 +50,7 @@ Easiest from **Slate settings… → Cards**. Card ids are folder names under `S
 | `CardsOn` | empty | Cards that are off by default and you turned on, comma-separated (`Work\Notes,Work\Battery`). |
 | `CardsOff` | empty | Default cards you turned off (`Media,Visualizer`). `Clock` cannot be turned off: it hosts the updater and the layout watcher. |
 | `Disk1` … `Disk4` | `C:`, empty… | One Disk card per drive (`D:`, `E:`…). Empty = that card is off. Each card shows the space and the I/O of its own drive. |
+| `CardModeCPU`, `CardModeGPU`, `CardModeRAM`, `CardModeDisk`, `CardModeNet` | `1`, `1`, `0`, `1`, `1` | `0` is slim (64 px), `1` is full (128 px with history graph). Disk mode applies to all four Disk cards. The settings window changes and realigns these together. |
 
 ### Extra cards
 
@@ -105,4 +106,4 @@ Colors are `R,G,B` (`R,G,B,A` for fills).
 
 ## What survives an update
 
-The in-app updater replaces the skin files, then restores these keys from your old `variables.inc`: `Latitude`, `Longitude`, `LocationName`, `UnitTemp`, `UnitWind`, `WorldClocks`, `CardsOn`, `CardsOff`, `Disk1`..`Disk4`, the extra-card keys above, `WorldCity1/2`, `WorldSub1/2`, `WorldTZ1/2`, `WorldDST1/2`, `ClockFormat`, `AccentColor`, `AccentFill`, `GPUTotalMB`, `VizBands`, `VizBarW`, `VizBarGap`. Other edits to `variables.inc` (colors, fonts, other visualizer values) are overwritten, so keep a copy if you changed them. Running `deploy.ps1` from the repo overwrites the file, except the card choices (`CardsOn`, `CardsOff`, `Disk1`..`Disk4`), which it keeps like the window positions. `deploy.ps1 -ProfileName Work` also turns all Work cards on.
+The in-app updater replaces the skin files, then restores these keys from your old `variables.inc`: `Latitude`, `Longitude`, `LocationName`, `UnitTemp`, `UnitWind`, `WorldClocks`, `CardsOn`, `CardsOff`, `Disk1`..`Disk4`, the extra-card keys above, `WorldCity1/2`, `WorldSub1/2`, `WorldTZ1/2`, `WorldDST1/2`, `ClockFormat`, `CardModeCPU`, `CardModeGPU`, `CardModeRAM`, `CardModeDisk`, `CardModeNet`, `AccentColor`, `AccentFill`, `GPUTotalMB`, `VizBands`, `VizBarW`, `VizBarGap`. Other edits to `variables.inc` (colors, fonts, other visualizer values) are overwritten, so keep a copy if you changed them. Running `deploy.ps1` from the repo overwrites the file, except the card choices (`CardsOn`, `CardsOff`, `Disk1`..`Disk4`), which it keeps like the window positions. `deploy.ps1 -ProfileName Work` also turns all Work cards on.
